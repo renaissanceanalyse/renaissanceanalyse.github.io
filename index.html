@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="app">
@@ -41,6 +41,7 @@
       <div id="score-wrap">
         <div id="score-scroll"><div id="score-inner"></div></div>
         <div id="score-labels" aria-hidden="true"></div>
+        <button id="btn-start" class="to-start" aria-label="Zurück zum Anfang (Takt 1)" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-8 7 8 7"/></svg><span>Anfang</span></button>
       </div>
       <div class="transport">
         <button id="btn-prev" class="ctl" aria-label="Vorheriger Klang"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -63,10 +64,10 @@
 </div>
 <div id="toast" role="status" hidden></div>
 
-<script src="data.js?v=9"></script>
-<script src="theory.js?v=9"></script>
-<script src="audio.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="theory.js?v=10"></script>
+<script src="audio.js?v=10"></script>
+<script src="app.js?v=10"></script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(function () {});

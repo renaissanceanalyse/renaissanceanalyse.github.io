@@ -260,7 +260,19 @@
   /* Kurze Stimmkürzel links nur zeigen, wenn die ausgeschriebenen Namen weggescrollt sind */
   function updateLabels() {
     var l = document.getElementById("score-labels");
-    if (l && scrollEl) l.classList.toggle("show", scrollEl.scrollLeft + (follow ? follow.off : 0) > 15 * scale);
+    if (!l || !scrollEl) return;
+    var pos = scrollEl.scrollLeft + (follow ? follow.off : 0);
+    l.classList.toggle("show", pos > 15 * scale);
+    // „Anfang“-Knopf erst zeigen, wenn man ein Stück weggescrollt ist
+    var b = document.getElementById("btn-start"), far = pos > Math.max(120, scrollEl.clientWidth * 0.6);
+    if (b && b.classList.contains("show") !== far) { b.classList.toggle("show", far); b.tabIndex = far ? 0 : -1; }
+  }
+  function toStart() {
+    var playing = Sound.isPlaying();
+    if (playing) stopPlayback();
+    select(0, { scroll: false });
+    scrollEl.scrollTo({ left: 0, behavior: playing ? "auto" : "smooth" });
+    if (playing) startPlayback();
   }
 
   /* ---------------- Auswahl ---------------- */
@@ -676,6 +688,7 @@
     document.getElementById("btn-play").addEventListener("click", function () {
       if (Sound.isPlaying()) stopPlayback(); else startPlayback();
     });
+    document.getElementById("btn-start").addEventListener("click", toStart);
     document.getElementById("btn-prev").addEventListener("click", function () { if (Sound.isPlaying()) stopPlayback(); step(-1); });
     document.getElementById("btn-next").addEventListener("click", function () { if (Sound.isPlaying()) stopPlayback(); step(1); });
     var loopBtn = document.getElementById("btn-loop");
@@ -723,6 +736,7 @@
       if (document.getElementById("sheet").hidden) {
         if (e.key === "ArrowRight") step(1);
         if (e.key === "ArrowLeft") step(-1);
+        if (e.key === "Home") toStart();
         if (e.key === " ") { e.preventDefault(); document.getElementById("btn-play").click(); }
       }
     });
