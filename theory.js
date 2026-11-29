@@ -165,11 +165,12 @@
       var min = others.every(function (k) { var d = (k - r + 12) % 12; return d === 3 || d === 7; }) && has(3);
       if ((maj || min) && !triad) triad = { root: pcs[r], minor: min, complete: has(7) };
     });
+    if (keys.length < 3) triad = null; // zwei Tonarten (z. B. nur e–c) sind noch kein Dreiklang
     if (res.kind === "diss") res.label = "Dissonanz (Durchgang oder Vorhalt)";
     else if (triad) {
-      var rn = DE_NAMES[triad.root.letter] + (triad.root.acc === 1 ? "is" : "");
+      var rn = germanName({ letter: triad.root.letter, acc: triad.root.acc, oct: 3 });
       rn = triad.minor ? rn + "-Moll" : rn.charAt(0).toUpperCase() + rn.slice(1) + "-Dur";
-      res.label = triad.complete ? "Dreiklang: " + rn : "Terzklang (" + rn + ", ohne Quinte)";
+      res.label = "Dreiklang: " + rn;
       res.triad = triad;
     } else if (res.kind === "empty") res.label = "leerer Klang: nur Oktave/Quinte, keine Terz";
     else res.label = "Klang mit Terz/Sexte";

@@ -38,10 +38,15 @@
   /* Stationen: aus Link (?stationen=8.1,29.1) oder Standard */
   var stations = SC.stations.map(function (s) { return { m: s[0], b: s[1], title: s[2], task: s[3] }; });
   if (params.get("stationen")) {
-    stations = params.get("stationen").split(",").map(function (x) {
+    var raw = params.get("stationen");
+    // Trennzeichen: Komma, Semikolon oder Leerzeichen; "8,1;29,1" (deutsches Komma) wird auch verstanden
+    var parts = /;/.test(raw) ? raw.replace(/,/g, ".").split(/[;\s]+/) : raw.split(/[,\s]+/);
+    stations = parts.filter(Boolean).map(function (x) {
       var p = x.split("."); var m = parseInt(p[0], 10), b = parseFloat(p[1] || "1");
+      if (!(b >= 1 && b < 5)) b = 1;
       return { m: m, b: b, title: "Takt " + m + (b !== 1 ? ", Zählzeit " + b : ""), task: "Untersuche die Abstände in diesem Klang." };
     }).filter(function (s) { return s.m >= 1 && s.m <= SC.measures; });
+    if (!stations.length) stations = SC.stations.map(function (s) { return { m: s[0], b: s[1], title: s[2], task: s[3] }; });
   }
 
   /* ---------------- Notensatz ---------------- */
@@ -287,11 +292,16 @@
 
   function select(i, opts) {
     opts = opts || {};
+    cancelLater();
     state.sel = Math.max(0, Math.min(slices.length - 1, i));
     state.countKey = null;
     updateSelection(opts.scroll !== false);
     renderPanel();
     if (opts.sound) playChord(slices[state.sel].notes, 1.5);
+  }
+  function lastSounding() {
+    for (var i = slices.length - 1; i >= 0; i--) if (slices[i].notes.length) return i;
+    return 0;
   }
   function sliceAt(t) {
     for (var i = slices.length - 1; i >= 0; i--) if (slices[i].start <= t + 1e-6) return i;
@@ -461,9 +471,9 @@
   function ivName(iv) {
     var extra = "";
     if (iv.steps >= 7 && iv.simple !== 0 && !iv.tritone) {
-      if (state.compound && iv.compound) return { main: iv.compound, sub: "= " + iv.name + " + Oktave" };
+      if (state.compound && iv.compound) return { main: iv.compound, sub: "= " + iv.name + " + " + (iv.octaves === 1 ? "Oktave" : iv.octaves + " Oktaven") };
       extra = iv.octaves === 1 ? "+ 1 Oktave" : "+ " + iv.octaves + " Oktaven";
-    } else if (iv.simple === 0 && iv.steps >= 14) extra = "Doppeloktave";
+    } else if (iv.simple === 0 && iv.steps >= 14) return { main: iv.steps === 14 ? "Doppeloktave" : "Oktave", sub: iv.steps === 14 ? "" : "+ " + (iv.octaves - 1) + " Oktaven" };
     else if (iv.tritone && iv.steps >= 7) extra = "+ Oktave";
     return { main: iv.name, sub: extra };
   }
@@ -489,7 +499,7 @@
       html.push('<div class="lupe">' + lupeSvg(s) + "</div>");
       var moved = closeOf(s).filter(function (n) { return n.shift; });
       html.push('<p class="lupe-note">' + (moved.length
-        ? moved.map(function (n) { return '<span class="chip" style="background:var(--' + VKEYS[n.voice] + ')">' + VKEYS[n.voice] + "</span>"; }).join("") + (moved.length === 1 ? " liegt eigentlich höher und ist" : " liegen eigentlich höher und sind") + " um Oktaven an den tiefsten Ton herangerückt. Der Abstand bleibt derselbe – nur ohne die Oktave dazwischen."
+        ? moved.map(function (n) { return '<span class="chip" style="background:var(--' + VKEYS[n.voice] + ')">' + VKEYS[n.voice] + "</span>"; }).join("") + (moved.length === 1 ? " liegt eigentlich höher und ist" : " liegen eigentlich höher und sind") + " um Oktaven an den tiefsten Ton herangerückt. Der Abstand zum tiefsten Ton bleibt derselbe – nur ohne die Oktave dazwischen."
         : "Hier liegen schon alle Stimmen innerhalb einer Oktave.") + "</p>");
     }
     html.push('<div class="kbd-wrap">' + keyboardSvg(viewNotes(s), { count: count, plain: state.close }) + "</div>");
@@ -527,8 +537,13 @@
     if (col) { if (Sound.isPlaying()) stopPlayback(); select(+col.dataset.slice, { sound: state.tapSound }); return; }
     var b = e.target.closest("[data-act],[data-view],[data-row]");
     if (!b) return;
+    cancelLater();
     var s = slices[state.sel];
-    if (b.dataset.act === "close") { state.close = !state.close; state.countKey = null; renderPanel(); }
+    if (b.dataset.act === "close") {
+      state.close = !state.close; state.countKey = null;
+      if (state.close && state.view === "pairs") state.view = "bass"; // Paare zwischen Oberstimmen stimmen nur in echter Lage
+      renderPanel();
+    }
     else if (b.dataset.act === "chord") playChord(s.notes, 1.8);
     else if (b.dataset.act === "build") buildChord(s.notes);
     else if (b.dataset.act === "noterz") {
@@ -537,15 +552,20 @@
         return !r || r.iv.cls !== "imperf";
       });
       playChord(s.notes, 1.4);
-      setTimeout(function () { playChord(keep, 1.6); toast("… und jetzt ohne Terz/Sexte"); }, 1650);
-    } else if (b.dataset.view) { state.view = b.dataset.view; state.countKey = null; renderPanel(); }
+      later(function () { playChord(keep, 1.6); toast("… und jetzt ohne Terz/Sexte"); }, 1650);
+    } else if (b.dataset.view) {
+      state.view = b.dataset.view; state.countKey = null;
+      if (state.view === "pairs" && state.close) { state.close = false; toast("„Alle Paare“ zeigt die Töne in ihrer echten Lage."); }
+      renderPanel();
+    }
     else if (b.dataset.row != null) {
       var i = +b.dataset.row;
       state.countKey = state.countKey === i ? null : i;
       renderPanel();
       if (state.countKey != null) {
         var r = viewRows(s)[i];
-        playChord([r.lo], 0.6); setTimeout(function () { playChord([r.hi], 0.6); }, 450); setTimeout(function () { playChord([r.lo, r.hi], 1.2); }, 950);
+        if (!r) return;
+        playChord([r.lo], 0.6); later(function () { playChord([r.hi], 0.6); }, 450); later(function () { playChord([r.lo, r.hi], 1.2); }, 950);
       }
     }
   });
@@ -557,17 +577,26 @@
     if (!ok) { toast("Dieser Browser kann leider keinen Ton erzeugen."); return false; }
     var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (ios && !iosHinted) { iosHinted = true; toast("Kein Ton? Lautlos-Schalter am iPhone aus und lauter drehen."); }
+    setTimeout(function () {
+      if (Sound.state() !== "running") toast("Der Ton ist gerade blockiert (z. B. durch einen Anruf). Tippe noch einmal auf ▶ oder lade die Seite neu.");
+    }, 900);
     return true;
   }
+  /* zeitversetzte Klänge (Intervall vorspielen): werden bei jeder neuen Aktion verworfen */
+  var timers = [];
+  function later(fn, ms) { var id = setTimeout(function () { timers = timers.filter(function (x) { return x !== id; }); fn(); }, ms); timers.push(id); }
+  function cancelLater() { timers.forEach(clearTimeout); timers = []; }
+  function silence() { cancelLater(); if (Sound.isPlaying()) stopPlayback(); Sound.stopAll(); }
   function playChord(notes, dur) {
     if (!notes.length || !ensureAudio()) return;
     if (Sound.isPlaying()) stopPlayback();
+    Sound.stopAll();
     var t = Sound.now() + 0.03;
     notes.forEach(function (n) { if (!state.muted[n.voice]) Sound.note(n.pitch.midi, t, dur, n.voice); });
   }
   function buildChord(notes) {
     if (!ensureAudio()) return;
-    if (Sound.isPlaying()) stopPlayback();
+    silence();
     var sorted = notes.slice().sort(function (a, b) { return a.pitch.midi - b.pitch.midi; });
     var t = Sound.now() + 0.03, total = sorted.length * 0.75 + 1.4;
     sorted.forEach(function (n, i) { Sound.note(n.pitch.midi, t + i * 0.75, total - i * 0.75, n.voice); });
@@ -606,10 +635,11 @@
   }
   function startPlayback() {
     if (!ensureAudio()) return;
+    cancelLater(); Sound.stopAll();
     var s = slices[state.sel];
     var from = s.start, to = SC.totalBeats;
     if (state.loop) { from = Math.floor(s.start / 4 + 1e-9) * 4; to = from + 4; }
-    if (from >= SC.totalBeats - 0.01) from = 0;
+    if (from >= SC.totalBeats - 0.01 || (!state.loop && state.sel === lastSounding())) from = 0;
     for (var v = 0; v < 4; v++) Sound.setMuted(v, state.muted[v]);
     document.body.classList.add("playing");
     playhead = document.getElementById("playhead");
@@ -697,7 +727,7 @@
       }
     });
     var rt;
-    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { fitScore(); updateSelection(true); }, 120); });
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { fitScore(); updateSelection(!Sound.isPlaying()); }, 120); });
   }
 
   /* ---------------- Sheets ---------------- */
@@ -705,6 +735,7 @@
   function openSheet(kind) {
     var body = document.getElementById("sheet-body");
     if (sheetCleanup) { sheetCleanup(); sheetCleanup = null; }
+    if (kind === "settings" || kind === "compare") silence(); // Einstellungen ändern Notenbild/Tempo; Vergleich spielt selbst
     if (kind === "stations") body.innerHTML = stationsHtml();
     else if (kind === "compare") { body.innerHTML = compareHtml(); sheetCleanup = initCompare(body); }
     else if (kind === "stats") body.innerHTML = statsHtml();
@@ -838,8 +869,6 @@
         if (!ensureAudio()) return;
         var p = PASSAGES[pass], org = b.dataset.cmp === "org";
         var list = org ? organumNotes(p) : scoreNotes;
-        body.querySelectorAll("[data-cmp]").forEach(function (x) { x.classList.toggle("on", x === b); });
-        for (var v = 0; v < 4; v++) Sound.setMuted(v, false);
         var last = -1;
         Sound.play({
           notes: list, from: p.from, to: p.to, bpm: state.bpm, loop: false,
@@ -852,6 +881,8 @@
             for (var v = 0; v < 4; v++) Sound.setMuted(v, state.muted[v]);
           }
         });
+        body.querySelectorAll("[data-cmp]").forEach(function (x) { x.classList.toggle("on", x === b); });
+        for (var v = 0; v < 4; v++) Sound.setMuted(v, false);
       });
     });
     body.querySelectorAll("[data-t]").forEach(function (b) {
@@ -860,14 +891,14 @@
         Sound.stop();
         var c = 261.63, ratio = { pyth: 81 / 64, just: 5 / 4, equal: Math.pow(2, 4 / 12) }[b.dataset.t];
         var t = Sound.now() + 0.03;
-        Sound.tone(c, t, 3, 3, 0.2); Sound.tone(c * ratio, t, 3, 0, 0.2);
+        Sound.tone(c, t, 3, -1, 0.2); Sound.tone(c * ratio, t, 3, -1, 0.2);
         body.querySelectorAll("[data-t]").forEach(function (x) { x.classList.toggle("on", x === b); });
         var c4 = Theory.parsePitch("C4"), e4 = Theory.parsePitch("E4");
         kbdEl.innerHTML = keyboardSvg([{ voice: 3, pitch: c4 }, { voice: 0, pitch: e4 }]);
         liveEl.textContent = "Große Terz c′–e′ (" + b.querySelector("small").textContent + ")";
       });
     });
-    return function () { Sound.stop(); for (var v = 0; v < 4; v++) Sound.setMuted(v, state.muted[v]); };
+    return function () { Sound.stop(); Sound.stopAll(); for (var v = 0; v < 4; v++) Sound.setMuted(v, state.muted[v]); };
   }
 
   function settingsHtml() {
@@ -914,6 +945,17 @@
   document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
   // Doppeltipp-Zoom verhindert touch-action: manipulation (CSS), so bleiben schnelle Doppeltipps auf ◀ ▶ möglich
   document.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive: false });
+
+  /* ---------------- Sichtbare Höhe (ältere iPhones kennen kein dvh) ---------------- */
+  function setAppHeight() { document.documentElement.style.setProperty("--app-h", window.innerHeight + "px"); }
+  setAppHeight();
+  window.addEventListener("resize", setAppHeight);
+  window.addEventListener("orientationchange", function () { setTimeout(function () { setAppHeight(); fitScore(); }, 250); });
+
+  /* ---------------- Handy gesperrt / App gewechselt ---------------- */
+  function goneAway() { if (Sound.isPlaying()) stopPlayback(); Sound.suspendAll(); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) goneAway(); });
+  window.addEventListener("pagehide", goneAway);
 
   /* ---------------- Toast ---------------- */
   var toastT;

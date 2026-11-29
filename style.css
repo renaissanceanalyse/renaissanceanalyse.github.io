@@ -22,7 +22,7 @@ body {
   overscroll-behavior: none;
 }
 button { font: inherit; color: inherit; }
-#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 1100px; margin: 0 auto; }
+#app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); max-width: 1100px; margin: 0 auto; }
 
 /* ---------- Kopfzeile ---------- */
 .top {
@@ -53,8 +53,8 @@ body.teacher .teacher-only { display: flex !important; }
   box-shadow: 0 1px 0 rgba(0,0,0,.05), 0 2px 10px rgba(60,40,20,.07);
   overflow: hidden;
 }
-#score-wrap { position: relative; height: clamp(190px, 38vh, 330px); height: clamp(190px, 38dvh, 330px); }
-#score-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+#score-wrap { position: relative; height: 38vh; height: clamp(190px, 38vh, 330px); height: clamp(190px, 38dvh, 330px); }
+#score-scroll { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 #score-inner { height: 100%; }
 #score-inner svg { display: block; touch-action: pan-x; }
 #score-labels { position: absolute; left: 0; top: 0; bottom: 0; width: 26px; pointer-events: none;
@@ -159,10 +159,10 @@ body.eval .iv.c-perf4 { border-left: 6px solid #b7bec9; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
 
 /* ---------- Bottom Sheet ---------- */
-#sheet-backdrop { position: fixed; inset: 0; background: rgba(30,20,15,.38); z-index: 20; }
+#sheet-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(30,20,15,.38); z-index: 20; }
 #sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 720px; margin: 0 auto;
-  background: var(--paper); border-radius: 20px 20px 0 0; max-height: 88vh; max-height: 88dvh; overflow-y: auto;
+  background: var(--paper); border-radius: 20px 20px 0 0; max-height: 88vh; max-height: 88dvh; max-height: calc(var(--app-h, 100dvh) * .88); overflow-y: auto;
   padding: 10px 16px calc(22px + var(--safe-b)); box-shadow: 0 -6px 30px rgba(0,0,0,.2);
   animation: up .22s ease-out;
 }
@@ -258,3 +258,34 @@ body.nocolor .lupe ellipse { fill: var(--ink); }
 /* Abspielen: Noten gleiten per GPU, kein Ruckeln */
 body.playing #score-inner { will-change: transform; }
 body.playing #score-inner svg { touch-action: none; }
+
+/* Transportleiste passt immer in die Breite (auch 320 px) */
+.voice-toggles { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.vt { flex: 0 1 38px; min-width: 26px; }
+@media (max-width: 460px) { .vt { flex-basis: 34px; } }
+@media (max-width: 360px) {
+  .transport { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .voice-toggles { gap: 4px; }
+  .ctl { width: 36px; height: 42px; }
+  .ctl.small { width: 34px; }
+  .ctl.play { width: 42px; }
+  .vt { height: 42px; font-size: 14px; }
+}
+
+/* Notch im Querformat (iPhone mit viewport-fit=cover) */
+.top { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+.main { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+
+/* Kleine Handys quer (z. B. 568×320): Leiste kompakt */
+@media (orientation: landscape) and (max-height: 540px) {
+  .vt small { display: none; }
+  .vt { flex-basis: 34px; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 740px) {
+  .transport { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .voice-toggles { gap: 4px; }
+  .ctl { width: 36px; height: 40px; }
+  .ctl.small { width: 34px; }
+  .ctl.play { width: 42px; }
+  .vt { height: 40px; font-size: 14px; flex-basis: 30px; }
+}

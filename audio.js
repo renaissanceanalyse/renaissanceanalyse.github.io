@@ -3,24 +3,44 @@
   "use strict";
   var ctx = null, master = null, voiceGains = [], wave = null, active = [];
   var VOICE_LEVEL = [0.8, 0.85, 0.85, 1.0]; // Bass etwas lauter (Handylautsprecher)
+  var muted = [false, false, false, false];
 
   function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
+  /* iPhone bis iOS 16: Web Audio ist bei Lautlos-Schalter stumm. Ein stilles, laufendes
+     <audio>-Element schaltet Safari in den Wiedergabe-Modus, dann klingt es trotzdem. */
+  var SILENT = "data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+  var keepAlive = null;
+  function startKeepAlive() {
+    if (navigator.audioSession) return; // iOS 17+: audioSession reicht
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!ios) return;
+    try {
+      if (!keepAlive) {
+        keepAlive = document.createElement("audio");
+        keepAlive.setAttribute("x-webkit-airplay", "deny");
+        keepAlive.preload = "auto"; keepAlive.loop = true; keepAlive.src = SILENT;
+      }
+      if (keepAlive.paused) { var p = keepAlive.play(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) {}
+  }
+  function pauseKeepAlive() { try { if (keepAlive && !keepAlive.paused) keepAlive.pause(); } catch (e) {} }
+
   function init() {
     if (!ctx) {
-      // iOS: Ton auch bei eingeschaltetem Lautlos-Schalter (Safari 17+)
+      // iOS 17+: Ton auch bei eingeschaltetem Lautlos-Schalter
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
       var AC = root.AudioContext || root.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      try { ctx = new AC(); } catch (e) { return null; }
       var comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14; comp.ratio.value = 4;
       master = ctx.createGain(); master.gain.value = 0.9;
       master.connect(comp); comp.connect(ctx.destination);
       for (var v = 0; v < 4; v++) {
-        var g = ctx.createGain(); g.gain.value = VOICE_LEVEL[v]; g.connect(master); voiceGains.push(g);
+        var g = ctx.createGain(); g.gain.value = muted[v] ? 0 : VOICE_LEVEL[v]; g.connect(master); voiceGains.push(g);
       }
-      // Orgel-/Chorähnlicher Klang mit vielen Obertönen – so hört man auch den Bass auf kleinen Lautsprechern
+      // Orgel-/chorähnlicher Klang mit vielen Obertönen – so hört man auch den Bass auf kleinen Lautsprechern
       var real = new Float32Array([0, 1, 0.62, 0.42, 0.3, 0.2, 0.13, 0.08, 0.05, 0.03]);
       var imag = new Float32Array(real.length);
       wave = ctx.createPeriodicWave(real, imag);
@@ -28,7 +48,9 @@
       var b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource();
       s.buffer = b; s.connect(ctx.destination); s.start(0);
     }
-    if (ctx.state === "suspended") ctx.resume();
+    startKeepAlive();
+    // "suspended" (noch nicht entsperrt) oder "interrupted" (iPhone nach Sperren, Anruf, App-Wechsel)
+    if (ctx.state !== "running" && ctx.resume) { try { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
     return ctx;
   }
 
@@ -52,7 +74,7 @@
     osc.start(when); osc.stop(end + 0.05);
     var item = { osc: osc, g: g, end: end };
     active.push(item);
-    osc.onended = function () { var i = active.indexOf(item); if (i >= 0) active.splice(i, 1); g.disconnect(); };
+    osc.onended = function () { var i = active.indexOf(item); if (i >= 0) active.splice(i, 1); try { osc.disconnect(); g.disconnect(); } catch (e) {} };
   }
 
   function note(midi, when, dur, voice, vel) { tone(midiToFreq(midi), when, dur, voice, vel); }
@@ -71,49 +93,76 @@
     active = [];
   }
 
-  function setMuted(voice, muted) {
+  function setMuted(voice, m) {
+    muted[voice] = !!m;
     if (!ctx) return;
-    voiceGains[voice].gain.setTargetAtTime(muted ? 0 : VOICE_LEVEL[voice], ctx.currentTime, 0.015);
+    voiceGains[voice].gain.setTargetAtTime(m ? 0 : VOICE_LEVEL[voice], ctx.currentTime, 0.015);
   }
 
-  /* ---------- Abspieler mit Mitlauf-Cursor ---------- */
-  var run = null;
+  /* ---------- Abspieler mit Mitlauf-Cursor ----------
+     Töne werden nur ~1,5 s im Voraus geplant (schont alte Handys, Stopp wirkt sofort). */
+  var run = null, LOOKAHEAD = 1.5;
   function play(opts) {
-    // opts: notes [{voice, midi, start, dur}] in Schlägen, from, to, bpm, loop, onFrame(beat), onEnd()
-    stop(true);
+    // opts: notes [{voice, midi, start, dur}] in Schlägen, from, to, bpm, loop, onFrame(beat), onEnd(stopped)
+    stop(false);
     if (!init()) return;
-    var spb = 60 / opts.bpm;
-    var r = { opts: opts, raf: 0 };
+    var spb = 60 / opts.bpm, len = (opts.to - opts.from) * spb;
+    if (len <= 0) return;
+    var list = opts.notes.filter(function (n) { return n.start + n.dur > opts.from + 1e-6 && n.start < opts.to - 1e-6; })
+      .sort(function (a, b) { return a.start - b.start; });
+    var r = { opts: opts, raf: 0, timer: 0, idx: 0, cycle: 0, base: ctx.currentTime + 0.1 };
     run = r;
-    function schedule() {
-      r.t0 = ctx.currentTime + 0.08;
-      opts.notes.forEach(function (n) {
+    function pump() {
+      if (run !== r) return;
+      var horizon = ctx.currentTime + LOOKAHEAD;
+      while (true) {
+        if (r.idx >= list.length) {
+          if (!opts.loop || !list.length) break;
+          r.idx = 0; r.cycle++;
+        }
+        var n = list[r.idx];
         var s = Math.max(n.start, opts.from), e = Math.min(n.start + n.dur, opts.to);
-        if (e - s < 1e-6) return;
-        note(n.midi, r.t0 + (s - opts.from) * spb, (e - s) * spb - 0.015, n.voice, n.vel);
-      });
+        var when = r.base + r.cycle * len + (s - opts.from) * spb;
+        if (when > horizon) break;
+        if (when > ctx.currentTime - 0.05) note(n.midi, Math.max(when, ctx.currentTime), (e - s) * spb - 0.015, n.voice, n.vel);
+        r.idx++;
+      }
     }
-    schedule();
+    pump();
+    r.timer = setInterval(pump, 120);
     function frame() {
       if (run !== r) return;
-      var beat = opts.from + (ctx.currentTime - r.t0) / spb;
-      if (beat >= opts.to) {
-        if (opts.loop) { schedule(); beat = opts.from; }
-        else { run = null; if (opts.onEnd) opts.onEnd(); return; }
-      }
-      if (opts.onFrame && beat >= opts.from) opts.onFrame(beat);
+      pump();
+      var el = ctx.currentTime - r.base;
+      if (!opts.loop && el >= len) { finish(r, false); return; }
+      if (el >= 0 && opts.onFrame) opts.onFrame(opts.from + (el % len) / spb);
       r.raf = requestAnimationFrame(frame);
     }
     r.raf = requestAnimationFrame(frame);
   }
+  function finish(r, stopped) {
+    if (run !== r) return;
+    run = null;
+    cancelAnimationFrame(r.raf); clearInterval(r.timer);
+    if (stopped) stopAll();
+    if (r.opts.onEnd) r.opts.onEnd(stopped);
+  }
   function stop(silent) {
-    if (run) { cancelAnimationFrame(run.raf); var r = run; run = null; if (!silent && r.opts.onEnd) r.opts.onEnd(true); }
+    if (run) {
+      var r = run;
+      if (silent) { run = null; cancelAnimationFrame(r.raf); clearInterval(r.timer); }
+      else finish(r, true);
+    }
     stopAll();
   }
   function isPlaying() { return !!run; }
+  function state() { return ctx ? ctx.state : "none"; }
+
+  /* App im Hintergrund (Handy gesperrt, App gewechselt): alles anhalten */
+  function suspendAll() { stop(false); pauseKeepAlive(); }
 
   root.Sound = {
     init: init, now: now, tone: tone, note: note, stopAll: stopAll, setMuted: setMuted,
-    play: play, stop: stop, isPlaying: isPlaying, midiToFreq: midiToFreq
+    play: play, stop: stop, isPlaying: isPlaying, state: state, midiToFreq: midiToFreq, suspendAll: suspendAll
   };
 })(this);

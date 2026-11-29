@@ -1,8 +1,12 @@
-/* Offline-Cache: nach dem ersten Laden läuft die App ohne Internet */
-var CACHE = "ave-maria-v4";
+/* Offline-Cache: nach dem ersten Laden läuft die App auch ohne Internet.
+   Strategie: immer zuerst das Netz fragen (ohne Browser-Cache, damit Korrekturen sofort ankommen),
+   bei schlechtem Netz nach 4 s die gespeicherte Version nehmen. */
+var CACHE = "ave-maria-v6";
 var FILES = ["./", "index.html", "style.css", "data.js", "theory.js", "audio.js", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: "reload" }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -10,13 +14,32 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener("fetch", function (e) {
-  if (e.request.method !== "GET") return;
-  // Netz zuerst (damit Korrekturen ankommen), sonst Cache
-  e.respondWith(
-    fetch(e.request).then(function (r) {
-      var copy = r.clone();
-      caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-      return r;
-    }).catch(function () { return caches.match(e.request, { ignoreSearch: true }); })
-  );
+  var req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(new Promise(function (resolve) {
+    var done = false;
+    function fromCache() {
+      return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || (req.mode === "navigate" ? caches.match("./") : undefined); });
+    }
+    var timer = setTimeout(function () {
+      fromCache().then(function (r) { if (r && !done) { done = true; resolve(r); } });
+    }, 4000);
+    var net;
+    try { net = fetch(req, { cache: "no-cache" }); } catch (err) { net = fetch(req); }
+    net.then(function (r) {
+      clearTimeout(timer);
+      if (r && r.ok) {
+        var copy = r.clone();
+        var save = caches.open(CACHE).then(function (c) { return c.put(req, copy); }).catch(function () {});
+        try { e.waitUntil(save); } catch (err) {}
+        if (!done) { done = true; resolve(r); }
+      } else {
+        // Serverfehler: lieber die gespeicherte Version zeigen
+        fromCache().then(function (c) { if (!done) { done = true; resolve(c || r); } });
+      }
+    }).catch(function () {
+      clearTimeout(timer);
+      fromCache().then(function (r) { if (!done) { done = true; resolve(r || Response.error()); } });
+    });
+  }));
 });
