@@ -92,13 +92,25 @@ window.SCORE = {
     [44, "Himmel und Erde …"]
   ],
 
-  /* Stationen: [Takt, Zählzeit, Titel, Arbeitsimpuls]
+  /* Stationen = die markierten Stellen (Arbeitsauftrag 3).
+     takte: markierter Bereich · start: [Takt, Zählzeit], wo die App hinspringt
      Lehrkraft kann eigene Stationen per Link setzen: ?stationen=8.1,29.1,40.3  */
   stations: [
-    [8, 1, "Takt 8", "Drei Stimmen singen zusammen. Welche Abstände findest du?"],
-    [29, 1, "Takt 29", "Alle vier Stimmen klingen. Bestimme die Abstände zum Bassus."],
-    [40, 3, "Takt 40", "„so-lemni“: Welche Töne klingen hier gleichzeitig?"],
-    [42, 1, "Takt 42", "„ple-na“: Vergleiche mit Takt 40."],
-    [39, 1, "Takt 39", "Ende eines Abschnitts: Was fällt dir an diesem Klang auf?"]
+    {
+      takte: [32, 33], start: [32, 1], titel: "Takt 32–33",
+      aufgabe: "Hier singen nur zwei Stimmen. Bestimme bei jedem Klang den Abstand zwischen ihnen. Was fällt dir auf?",
+      tipp: "Zähle vom Altus (unten) zum Superius (oben): Tippe in der Liste auf die Zeile A–S und zähle auf der Klaviatur mit. Geh dann mit ▶ zum nächsten Klang."
+    },
+    {
+      takte: [36, 37], start: [36, 3], titel: "Takt 36–37",
+      aufgabe: "Ab Zählzeit 3 in Takt 36 singen drei Stimmen. Bestimme bei jedem Klang den Abstand vom Bassus zum Altus. Welcher Abstand kommt immer wieder? Vergleiche dann Bassus und Tenor mit Station 1.",
+      tipp: "Schalte unten den Tenor aus (Knopf T) – dann hörst du nur Bassus und Altus. In der Liste brauchst du die Zeile B–A."
+    },
+    {
+      takte: [39, 40], start: [40, 3], titel: "Takt 39–40",
+      aufgabe: "Hör dir Takt 39 und 40 an. Bestimme die Töne und Abstände im Klang von Takt 40 (ab Zählzeit 3). Vergleiche mit dem Schlussklang von Takt 39: Was ist anders?",
+      tipp: "Zähle in beiden Klängen alle Abstände vom tiefsten Ton aus. Welcher Abstand kommt in Takt 40 dazu, den es in Takt 39 nicht gibt?",
+      vergleich: true
+    }
   ]
 };

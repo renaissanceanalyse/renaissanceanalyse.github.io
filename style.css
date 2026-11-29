@@ -309,3 +309,15 @@ body.playing #score-inner svg { touch-action: none; }
   .to-start { top: 2px; left: 4px; height: 23px; padding: 0 8px 0 4px; font-size: 11.5px; border-radius: 12px; }
   .to-start svg { width: 13px; height: 13px; }
 }
+
+/* Stationen: markierte Stellen in den Noten + Aufgabenkarte */
+.stband { fill: rgba(110,29,58,.065); stroke: rgba(110,29,58,.5); stroke-width: .9; stroke-dasharray: 3 2.5; }
+.stlab { font-size: 8.5px; font-weight: 700; fill: var(--wine); font-family: inherit; }
+.st-card { margin: 10px 0 2px; padding: 10px 12px 12px; border-radius: 12px; background: #fbf0f3; border: 1px solid rgba(110,29,58,.28); }
+.st-card .st-top { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--wine); }
+.st-card .st-num { width: 24px; height: 24px; border-radius: 12px; font-size: 13px; }
+.st-card p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; }
+.st-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.st-acts .pill { height: 34px; font-size: 13.5px; padding: 0 11px; }
+.st-acts .pill.on { background: var(--wine); border-color: var(--wine); color: #fff; }
+.st-card .st-tip { background: #fff; border-radius: 10px; padding: 8px 10px; margin-top: 9px; font-size: 13.5px; border: 1px dashed rgba(110,29,58,.35); }
