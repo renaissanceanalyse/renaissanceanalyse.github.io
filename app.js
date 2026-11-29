@@ -39,11 +39,12 @@
   var stats = Theory.statistics(SC); // ergänzt slice.analysis
   var slices = SC.slices;
 
-  /* Stationen: aus Link (?stationen=8.1,29.1) oder Standard */
+  /* Stationen: aus Link (?stationen=8.1,40.2) oder Standard. Zählzeiten in Halben (alla breve). */
+  function zzBeat(m, z) { return (m - 1) * 4 + (z - 1) * 2; } // Takt + Zählzeit (Halbe) -> Viertel ab Stückbeginn
   function mkStation(o) {
-    return { m1: o.takte[0], m2: o.takte[1], at: (o.start[0] - 1) * 4 + (o.start[1] - 1),
+    return { m1: o.takte[0], m2: o.takte[1], at: zzBeat(o.start[0], o.start[1]),
       from: (o.takte[0] - 1) * 4, to: o.takte[1] * 4, title: o.titel,
-      req: o.ab ? (o.ab[0] - 1) * 4 + (o.ab[1] - 1) : (o.takte[0] - 1) * 4, task: o.aufgabe, tip: o.tipp || "", compare: !!o.vergleich };
+      req: o.ab ? zzBeat(o.ab[0], o.ab[1]) : (o.takte[0] - 1) * 4, task: o.aufgabe, tip: o.tipp || "", compare: !!o.vergleich };
   }
   var stations = SC.stations.map(mkStation);
   if (params.get("stationen")) {
@@ -52,7 +53,7 @@
     var parts = /;/.test(raw) ? raw.replace(/,/g, ".").split(/[;\s]+/) : raw.split(/[,\s]+/);
     stations = parts.filter(Boolean).map(function (x) {
       var p = x.split("."); var m = parseInt(p[0], 10), b = parseFloat(p[1] || "1");
-      if (!(b >= 1 && b < 5)) b = 1;
+      if (!(b >= 1 && b < 3)) b = 1; // Halbe: 1 oder 2
       return { m: m, b: b };
     }).filter(function (s) { return s.m >= 1 && s.m <= SC.measures; }).map(function (s) {
       return mkStation({ takte: [s.m, s.m], start: [s.m, s.b], titel: "Takt " + s.m + (s.b !== 1 ? ", Zählzeit " + s.b : ""), aufgabe: "Untersuchen Sie die Abstände in diesem Klang." });
@@ -607,10 +608,14 @@
   }
 
   /* ---------------- Analysefeld ---------------- */
+  /* Zählzeit alla breve (in Halben): 1, 1e, 1+, 1+e, 2, 2e, 2+, 2+e */
   function zzText(t) {
     var b = t - Math.floor(t / 4 + 1e-9) * 4;
-    var whole = Math.floor(b + 1e-9);
-    return (whole + 1) + (b - whole > 0.25 ? "+" : "");
+    var h = Math.floor(b / 2 + 1e-9), r = b - h * 2, s = String(h + 1);
+    if (r > 1.25) return s + "+e";
+    if (r > 0.75) return s + "+";
+    if (r > 0.25) return s + "e";
+    return s;
   }
   function ivName(iv) {
     var extra = "";
