@@ -1,5 +1,5 @@
 /*
- * Josquin Desprez: Ave Maria … virgo serena, T. 1–44
+ * Josquin Desprez: Ave Maria … virgo serena, T. 1–46
  * (nach der Schulbuch-Ausgabe, Taktzählung wie im Buch)
  *
  * Format pro Takt:  TON:DAUER[~][:Silbe]
@@ -12,7 +12,7 @@
 window.SCORE = {
   title: "Ave Maria … virgo serena",
   composer: "Josquin Desprez",
-  measures: 44,
+  measures: 46,
   beatsPerMeasure: 4,
   voices: [
     {
@@ -28,7 +28,8 @@ window.SCORE = {
       r:2 C5:2:A- | C5:2:ve D5:2:cu- | E5:2:jus E5:1:con- F5:1~:cep- |
       F5:.5 E5:.5 E5:2 D5:1:ti- | E5:4:o | r:4 | r:4 | r:4 | r:4 |
       r:2 E5:2:so- | E5:2:le- E5:2:mni | F5:3:ple- E5:1:na | D5:2:gau- C5:2:di- |
-      B4:2:o, G4:2:coe-`
+      B4:2:o, G4:2:coe- |
+      A4:2:le- B4:2:sti- | C5:2:a, A4:2:ter-`
     },
     {
       id: "A", name: "Altus", clef: "treble8", color: "#d9821a",
@@ -38,13 +39,13 @@ window.SCORE = {
       A3:2:ti- G3:2:a | A3:1:ple- G3:1 C4:2~ | C4:1 B3:.5 A3:.5 B3:2 | C4:4:na. | r:4 | r:4 |
       r:4 | r:2 C4:2~:Do- | C4:1 C4:1:mi- C4:2:nus |
       D4:2:te- E4:2 | C4:4:cum, | r:4 | C4:4:Vir- | A3:2:go G3:2:se- |
-      A3:1.5:re- B3:.5 C4:2~ | C4:1 D4:1 E4:2 | E4:1 D4:.5 C4:.5 G4:1.5 F4:.5 |
-      E4:.5 D4:.5 C4:2:na, C4:1:vir- | E4:1:go F4:1:se- G4:2:re- | E4:4:na. |
+      A3:1.5:re- B3:.5 C4:2~ | C4:1 D4:1 E4:2~ | E4:1 D4:.5 C4:.5 G4:1.5 F4:.5 |
+      E4:.5 D4:.5 C4:3 | E4:1 F4:1 G4:2 | E4:4:na, |
       r:2 C4:2:A- | E4:2:ve F4:2:cu- | G4:2:jus G4:1:con- A4:1~:cep- |
       A4:1 G4:1 F4:2:ti- | E4:4:o | r:2 A3:2:con- | B3:3:cep- C4:1~:ti- |
       C4:.5 B3:.5 B3:2 A3:1:ti- | B3:4:o |
       r:2 C4:2:so- | C4:2:le- C4:2:mni | C4:3:ple- D4:.5 E4:.5 | F4:1 D4:1 G4:2~:na |
-      G4:4`
+      G4:4 | F4:1:gau- A4:1:di- G4:2:o, | C4:2:coe- A4:2`
     },
     {
       id: "T", name: "Tenor", clef: "treble8", color: "#2a9356",
@@ -59,7 +60,8 @@ window.SCORE = {
       C4:4 | r:4 | r:4 | r:4 | r:2 C4:2:A- |
       C4:2:ve D4:2:cu- | E4:2:jus E4:1:con- F4:1~:cep- | F4:.5 E4:.5 E4:2 D4:1:ti- | E4:4:o |
       r:2 G4:2:so- | G4:2:le- G4:2:mni | A4:3:ple- G4:1:na | F4:2:gau- E4:2:di- |
-      D4:2:o, B3:1:coe- C4:1:le`
+      D4:2:o, B3:1:coe- C4:1~:le |
+      C4:1 D4:2:sti- E4:1~:a, | E4:1 C4:2:ter- D4:1:re-`
     },
     {
       id: "B", name: "Bassus", clef: "bass", color: "#2f67c9",
@@ -74,7 +76,8 @@ window.SCORE = {
       r:2 C3:2:A- |
       E3:2:ve F3:2:cu- | G3:2:jus G3:1:con- A3:1~:cep- | A3:1 G3:1 F3:2:ti- | E3:4:o |
       r:2 C3:2:so- | C3:2:le- C3:2:mni | F3:1.5:ple- E3:.5 F3:1 C3:1:na |
-      D3:1:gau- B2:1:di- C3:2 | G3:3:o E3:1:coe-`
+      D3:1:gau- Bb2:1:di- C3:2 | G3:3:o E3:1:coe- |
+      F3:2:le- G3:2:sti- | A3:3:a, F3:1:ter-`
     }
   ],
 
@@ -85,7 +88,8 @@ window.SCORE = {
     [16, "Der Herr ist mit dir"],
     [25, "heitere Jungfrau"],
     [31, "Sei gegrüßt, deren Empfängnis"],
-    [40, "voll feierlicher Freude"]
+    [40, "voll feierlicher Freude"],
+    [44, "Himmel und Erde …"]
   ],
 
   /* Stationen: [Takt, Zählzeit, Titel, Arbeitsimpuls]

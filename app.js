@@ -157,7 +157,7 @@
       // Hilfslinien
       for (var k = -2; k >= pos; k -= 2) g.push('<line x1="' + (x - 7) + '" x2="' + (x + 7) + '" y1="' + yOf(vi, k) + '" y2="' + yOf(vi, k) + '" stroke="#5c554b" stroke-width=".9"/>');
       for (var k2 = 10; k2 <= pos; k2 += 2) g.push('<line x1="' + (x - 7) + '" x2="' + (x + 7) + '" y1="' + yOf(vi, k2) + '" y2="' + yOf(vi, k2) + '" stroke="#5c554b" stroke-width=".9"/>');
-      if (e.pitch.acc === 1) g.push('<text x="' + (x - 13) + '" y="' + (y + 4) + '" font-size="12" fill="var(--vc)">♯</text>');
+      if (e.pitch.acc) g.push('<text x="' + (x - 13) + '" y="' + (y + 4) + '" font-size="12" fill="var(--vc)">' + (e.pitch.acc > 0 ? "♯" : "♭") + '</text>');
       var filled = e.dur < 2, whole = e.dur >= 4;
       if (whole) {
         g.push(hollowHead(x, y, 5.3, 3.5, 2.7, 1.75, 0, -58));
@@ -452,7 +452,7 @@
         var q = lpos(n.pitch), y = ly(q), x = bx + disp[j] * 8.6;
         for (var a = -2; a >= q; a -= 2) g.push('<line x1="' + (bx - 7) + '" x2="' + (bx + 7 + maxOff * 8.6) + '" y1="' + fmt(ly(a)) + '" y2="' + fmt(ly(a)) + '" stroke="#5c554b" stroke-width=".9"/>');
         for (var b = 10; b <= q; b += 2) g.push('<line x1="' + (bx - 7) + '" x2="' + (bx + 7 + maxOff * 8.6) + '" y1="' + fmt(ly(b)) + '" y2="' + fmt(ly(b)) + '" stroke="#5c554b" stroke-width=".9"/>');
-        if (n.pitch.acc === 1) g.push('<text x="' + (bx - 13) + '" y="' + fmt(y + 4) + '" font-size="12" fill="var(--' + VKEYS[n.voice] + ')">♯</text>');
+        if (n.pitch.acc) g.push('<text x="' + (bx - 13) + '" y="' + fmt(y + 4) + '" font-size="12" fill="var(--' + VKEYS[n.voice] + ')">' + (n.pitch.acc > 0 ? "♯" : "♭") + '</text>');
         g.push('<ellipse cx="' + fmt(x) + '" cy="' + fmt(y) + '" rx="4.4" ry="3.2" transform="rotate(-22 ' + fmt(x) + " " + fmt(y) + ')" fill="var(--' + VKEYS[n.voice] + ')"/>');
       });
       g.push('<text x="' + cx + '" y="' + fmt(vbH - 6) + '" font-size="8" text-anchor="middle" fill="#9a8f80">' + zzText(c.start) + "</text></g>");
@@ -788,7 +788,7 @@
       ["Sek./Sept./Trit.", ["Sekunde", "Septime", "Tritonus"], "var(--diss)"]
     ];
     var h = ["<h2>Auswertung: die ganze Seite</h2>",
-      '<p class="muted">Alle Klänge mit mindestens zwei Stimmen (T. 1–44), gewichtet nach ihrer Dauer. Viele „leere“ Klänge stammen aus den zweistimmigen Imitationen am Anfang (Einsätze im Oktavabstand).</p>',
+      '<p class="muted">Alle Klänge mit mindestens zwei Stimmen (T. 1–46), gewichtet nach ihrer Dauer. Viele „leere“ Klänge stammen aus den zweistimmigen Imitationen am Anfang (Einsätze im Oktavabstand).</p>',
       tiles(k, t),
       "<h3>Nur Stellen, an denen alle vier Stimmen singen</h3>",
       tiles(stats.byKind4, stats.total4),
@@ -918,7 +918,7 @@
       "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So kannst du die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
       "<p>Unten siehst du die klingenden Töne auf der Klaviatur. Welche Abstände haben die Stimmen? Tippe auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert – den Namen des Intervalls findest du selbst heraus.</p>",
       '<h3>Kein Ton?</h3><p class="muted">iPhone: Lautlos-Schalter ausschalten und Lautstärke hochdrehen. Am besten mit Kopfhörern arbeiten – der Bass ist auf Handylautsprechern leise.</p>',
-      '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, T. 1–44 nach der Schulbuchausgabe. Funktioniert nach dem ersten Laden auch offline.</p>'
+      '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, T. 1–46. Funktioniert nach dem ersten Laden auch offline.</p>'
     ].join("");
   }
   function initSettings(body) {
