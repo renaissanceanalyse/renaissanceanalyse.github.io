@@ -260,7 +260,7 @@
   /* Kurze Stimmkürzel links nur zeigen, wenn die ausgeschriebenen Namen weggescrollt sind */
   function updateLabels() {
     var l = document.getElementById("score-labels");
-    if (l && scrollEl) l.classList.toggle("show", scrollEl.scrollLeft + (follow ? follow.off : 0) > (X0 + 20) * scale);
+    if (l && scrollEl) l.classList.toggle("show", scrollEl.scrollLeft + (follow ? follow.off : 0) > 15 * scale);
   }
 
   /* ---------------- Auswahl ---------------- */

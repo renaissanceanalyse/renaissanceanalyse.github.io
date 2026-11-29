@@ -289,3 +289,6 @@ body.playing #score-inner svg { touch-action: none; }
   .ctl.play { width: 42px; }
   .vt { height: 40px; font-size: 14px; flex-basis: 30px; }
 }
+
+/* Klaviatur bleibt beim Herunterscrollen zu den Zeilen oben sichtbar (Abzählen!) */
+.kbd-wrap { position: -webkit-sticky; position: sticky; top: -10px; z-index: 3; background: var(--paper); padding-top: 4px; margin-top: 6px; }
