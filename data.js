@@ -98,18 +98,18 @@ window.SCORE = {
   stations: [
     {
       takte: [32, 33], start: [32, 1], titel: "Takt 32–33",
-      aufgabe: "Hier singen nur zwei Stimmen. Bestimme bei jedem Klang den Abstand zwischen ihnen. Was fällt dir auf?",
-      tipp: "Zähle vom Altus (unten) zum Superius (oben): Tippe in der Liste auf die Zeile A–S und zähle auf der Klaviatur mit. Geh dann mit ▶ zum nächsten Klang."
+      aufgabe: "Hier singen nur zwei Stimmen. Bestimmen Sie bei jedem Klang den Abstand zwischen ihnen. Was fällt Ihnen auf?",
+      tipp: "Zählen Sie vom Altus (unten) zum Superius (oben): Tippen Sie in der Liste auf die Zeile A–S und zählen Sie auf der Klaviatur mit. Gehen Sie dann mit ▶ zum nächsten Klang."
     },
     {
       takte: [36, 37], start: [36, 3], titel: "Takt 36–37",
-      aufgabe: "Ab Zählzeit 3 in Takt 36 singen drei Stimmen. Bestimme bei jedem Klang den Abstand vom Bassus zum Altus. Welcher Abstand kommt immer wieder? Vergleiche dann Bassus und Tenor mit Station 1.",
-      tipp: "Schalte unten den Tenor aus (Knopf T) – dann hörst du nur Bassus und Altus. In der Liste brauchst du die Zeile B–A."
+      aufgabe: "Ab Zählzeit 3 in Takt 36 singen drei Stimmen. Bestimmen Sie bei jedem Klang den Abstand vom Bassus zum Altus. Welcher Abstand kommt immer wieder? Vergleichen Sie dann Bassus und Tenor mit Station 1.",
+      tipp: "Schalten Sie unten den Tenor aus (Knopf T) – dann hören Sie nur Bassus und Altus. In der Liste brauchen Sie die Zeile B–A."
     },
     {
       takte: [39, 40], start: [40, 3], titel: "Takt 39–40",
-      aufgabe: "Hör dir Takt 39 und 40 an. Bestimme die Töne und Abstände im Klang von Takt 40 (ab Zählzeit 3). Vergleiche mit dem Schlussklang von Takt 39: Was ist anders?",
-      tipp: "Zähle in beiden Klängen alle Abstände vom tiefsten Ton aus. Welcher Abstand kommt in Takt 40 dazu, den es in Takt 39 nicht gibt?",
+      aufgabe: "Hören Sie sich Takt 39 und 40 an. Bestimmen Sie die Töne und Abstände im Klang von Takt 40 (ab Zählzeit 3). Vergleichen Sie mit dem Schlussklang von Takt 39: Was ist anders?",
+      tipp: "Zählen Sie in beiden Klängen alle Abstände vom tiefsten Ton aus. Welcher Abstand kommt in Takt 40 dazu, den es in Takt 39 nicht gibt?",
       vergleich: true
     }
   ]

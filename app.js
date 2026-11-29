@@ -52,7 +52,7 @@
       if (!(b >= 1 && b < 5)) b = 1;
       return { m: m, b: b };
     }).filter(function (s) { return s.m >= 1 && s.m <= SC.measures; }).map(function (s) {
-      return mkStation({ takte: [s.m, s.m], start: [s.m, s.b], titel: "Takt " + s.m + (s.b !== 1 ? ", Zählzeit " + s.b : ""), aufgabe: "Untersuche die Abstände in diesem Klang." });
+      return mkStation({ takte: [s.m, s.m], start: [s.m, s.b], titel: "Takt " + s.m + (s.b !== 1 ? ", Zählzeit " + s.b : ""), aufgabe: "Untersuchen Sie die Abstände in diesem Klang." });
     });
     if (!stations.length) stations = SC.stations.map(mkStation);
   }
@@ -555,7 +555,7 @@
     html.push('<div class="kbd-wrap">' + keyboardSvg(viewNotes(s), { count: count, plain: state.close }) + "</div>");
 
     if (s.notes.length < 2) {
-      html.push('<p class="hint">' + (s.notes.length === 0 ? "Hier ist überall Pause." : "Hier singt nur eine Stimme. Geh mit ◀ ▶ weiter oder tippe in den Noten auf eine Stelle, an der mehrere Stimmen gleichzeitig klingen.") + "</p>");
+      html.push('<p class="hint">' + (s.notes.length === 0 ? "Hier ist überall Pause." : "Hier singt nur eine Stimme. Gehen Sie mit ◀ ▶ weiter oder tippen Sie in den Noten auf eine Stelle, an der mehrere Stimmen gleichzeitig klingen.") + "</p>");
     } else {
       html.push('<div class="iv-head"><h3>Abstände</h3><div class="seg" role="tablist">' +
         '<button data-view="bass" class="' + (state.view === "bass" ? "on" : "") + '">zum tiefsten Ton</button>' +
@@ -566,14 +566,14 @@
         var name = state.evalOn
           ? '<div class="name">' + nm.main + (nm.sub ? "<small>" + nm.sub + "</small>" : "") +
             (state.evalOn ? '<span class="badge ' + r.iv.cls + '">' + Theory.CLS_LABEL[r.iv.cls] + "</span>" : "") + "</div>"
-          : '<div class="name hidden">' + (state.countKey === i ? "zähl mit!" : "? abzählen") + "</div>";
+          : '<div class="name hidden">' + (state.countKey === i ? "mitzählen!" : "? abzählen") + "</div>";
         html.push('<div class="iv c-' + r.iv.cls + (state.countKey === i ? " sel" : "") + '" data-row="' + i + '">' +
           '<div class="who"><span class="chip" style="background:var(--' + VKEYS[r.lo.voice] + ')">' + VKEYS[r.lo.voice] + '</span>–<span class="chip" style="background:var(--' + VKEYS[r.hi.voice] + ')">' + VKEYS[r.hi.voice] + "</span></div>" +
           '<div class="notes"><span class="nn">' + nn(r.lo.pitch) + "</span> → <span class=\"nn\">" + nn(r.hi.pitch) + "</span></div>" +
           name + "</div>");
       });
       html.push("</div>");
-      if (!state.evalOn) html.push('<p class="hint" style="font-size:12.5px;margin-top:8px">Tipp: Tippe auf eine Zeile – dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wie heißt das Intervall?</p>');
+      if (!state.evalOn) html.push('<p class="hint" style="font-size:12.5px;margin-top:8px">Tipp: Tippen Sie auf eine Zeile – dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wie heißt das Intervall?</p>');
       if (state.evalOn) {
         html.push('<div class="klang ' + a.kind + '">' + a.label + "</div>");
         html.push('<div class="legend"><span><i style="background:var(--perf)"></i>vollkommen (Prime, Oktave, Quinte)</span><span><i style="background:var(--imperf)"></i>unvollkommen (Terz, Sexte)</span><span><i style="background:var(--diss)"></i>Dissonanz (Sekunde, Septime, Tritonus, Quarte zum Bass)</span></div>');
@@ -635,7 +635,7 @@
     var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (ios && !iosHinted) { iosHinted = true; toast("Kein Ton? Lautlos-Schalter am iPhone aus und lauter drehen."); }
     setTimeout(function () {
-      if (Sound.state() !== "running") toast("Der Ton ist gerade blockiert (z. B. durch einen Anruf). Tippe noch einmal auf ▶ oder lade die Seite neu.");
+      if (Sound.state() !== "running") toast("Der Ton ist gerade blockiert (z. B. durch einen Anruf). Tippen Sie noch einmal auf ▶ oder laden Sie die Seite neu.");
     }, 900);
     return true;
   }
@@ -815,7 +815,7 @@
   }
 
   function stationsHtml() {
-    var h = ["<h2>Stationen</h2><p class=\"muted\">Das sind die markierten Stellen in den Noten. Tippe auf eine Station – die App springt direkt hin.</p>"];
+    var h = ["<h2>Stationen</h2><p class=\"muted\">Das sind die markierten Stellen in den Noten. Tippen Sie auf eine Station – die App springt direkt hin.</p>"];
     stations.forEach(function (st, i) {
       h.push('<button class="st-item" data-st="' + i + '"><span class="st-num">' + (i + 1) + "</span><div><b>" + st.title + "</b><span>" + st.task + "</span></div></button>");
     });
@@ -903,11 +903,11 @@
       '<p class="muted">Dieselbe Melodie des Superius – einmal so, wie Josquin sie vertont hat, einmal im Stil des frühen Mittelalters' + (state.evalOn ? " (parallele Quinten und Oktaven)" : " (Organum)") + '. Was klingt anders?</p>',
       '<div class="seg" id="cmp-pass" style="margin:6px 0">' + PASSAGES.map(function (p, i) { return '<button data-p="' + i + '" class="' + (i === 0 ? "on" : "") + '">' + p.label + "</button>"; }).join("") + "</div>",
       '<div class="btn-row"><button class="big-btn" data-cmp="orig">Josquin<small>Renaissance, um 1480</small></button><button class="big-btn" data-cmp="org">Mittelalter-Stil<small>' + (state.evalOn ? "Quinten &amp; Oktaven parallel" : "Organum, um 900") + '</small></button></div>',
-      '<div class="card"><div class="mini-kbd" id="cmp-kbd">' + keyboardSvg([]) + '</div><div class="cmp-live" id="cmp-live">Tippe oben auf eine Version.</div></div>',
+      '<div class="card"><div class="mini-kbd" id="cmp-kbd">' + keyboardSvg([]) + '</div><div class="cmp-live" id="cmp-live">Tippen Sie oben auf eine Version.</div></div>',
       state.evalOn ? ["<h3>Warum galt die Terz im Mittelalter als unrein?</h3>",
-      '<p class="muted">Im Mittelalter stimmte man nach Pythagoras – reine Quinten, aber dadurch zu große, raue Terzen. In der Renaissance setzten sich reine (kleinere) Terzen durch. Hör dir die große Terz c′–e′ an:</p>',
+      '<p class="muted">Im Mittelalter stimmte man nach Pythagoras – reine Quinten, aber dadurch zu große, raue Terzen. In der Renaissance setzten sich reine (kleinere) Terzen durch. Hören Sie sich die große Terz c′–e′ an:</p>',
       '<div class="btn-row"><button class="big-btn" data-t="pyth">pythagoreisch<small>Mittelalter · 81:64</small></button><button class="big-btn" data-t="just">rein<small>Renaissance · 5:4</small></button><button class="big-btn" data-t="equal">heute<small>Klavierstimmung</small></button></div>',
-      '<p class="muted" style="margin-top:8px">Achte auf das „Flirren“ (Schwebung) – je ruhiger der Klang, desto reiner.</p>'].join("") : ""
+      '<p class="muted" style="margin-top:8px">Achten Sie auf das „Flirren“ (Schwebung) – je ruhiger der Klang, desto reiner.</p>'].join("") : ""
     ].join("");
   }
   function initCompare(body) {
@@ -919,7 +919,7 @@
     });
     function liveFor(notes) {
       kbdEl.innerHTML = keyboardSvg(notes);
-      if (notes.length < 2 || !state.evalOn) { liveEl.textContent = notes.length ? "Achte auf die Abstände zwischen den Tönen." : ""; return; }
+      if (notes.length < 2 || !state.evalOn) { liveEl.textContent = notes.length ? "Achten Sie auf die Abstände zwischen den Tönen." : ""; return; }
       var a = Theory.analyse(notes);
       var names = a.toBass.map(function (x) { return x.iv.name; });
       var uniq = names.filter(function (n, i) { return names.indexOf(n) === i; });
@@ -975,10 +975,10 @@
       TEACHER ? '<div class="row"><div><b>Auswertung zeigen</b><small>Intervallnamen, Farben nach Konsonanz, Klangband, Dreiklang. Aus = Schüleransicht</small></div>' + sw("sw-eval", state.evalOn) + "</div>" : "",
       "</div>",
       "<h3>So funktioniert’s</h3>",
-      "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehst du Klang für Klang weiter. Tippe in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schaltest du Stimmen stumm.</p>",
-      "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So kannst du die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
-      "<p>Die <b>markierten Stellen</b> in den Noten sind die Stationen. Dort findest du die Aufgabe, kannst den Abschnitt in Schleife anhören und dir bei Bedarf einen Tipp holen.</p>",
-      "<p>Unten siehst du die klingenden Töne auf der Klaviatur. Welche Abstände haben die Stimmen? Tippe auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert – den Namen des Intervalls findest du selbst heraus.</p>",
+      "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm.</p>",
+      "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So können Sie die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
+      "<p>Die <b>markierten Stellen</b> in den Noten sind die Stationen. Dort finden Sie die Aufgabe, können den Abschnitt in Schleife anhören und sich bei Bedarf einen Tipp holen.</p>",
+      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Welche Abstände haben die Stimmen? Tippen Sie auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert – den Namen des Intervalls finden Sie selbst heraus.</p>",
       '<h3>Kein Ton?</h3><p class="muted">iPhone: Lautlos-Schalter ausschalten und Lautstärke hochdrehen. Am besten mit Kopfhörern arbeiten – der Bass ist auf Handylautsprechern leise.</p>',
       '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, T. 1–46. Funktioniert nach dem ersten Laden auch offline.</p>'
     ].join("");
