@@ -135,7 +135,9 @@
       for (var b = 1; b <= SC.measures; b++) out.push('<line class="bar" x1="' + barX(b) + '" x2="' + barX(b) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '"/>');
       out.push(clefSvg(vi));
       out.push('<text class="vname" x="' + (X0 - 3) + '" y="' + (top + 2 * SP + 3.5) + '" fill="var(--' + VKEYS[vi] + ')">' + v.name + "</text>");
-      out.push('<text x="' + (LEFT - 15) + '" y="' + (top + 2 * SP + 4.5) + '" font-size="13" font-family="Georgia,serif" font-weight="700" fill="#2b2620">C</text>');
+      // Alla breve (¢): C mit senkrechtem Strich – gezählt wird in Halben
+      out.push('<text x="' + (LEFT - 15) + '" y="' + (top + 2 * SP + 4.5) + '" font-size="13" font-family="Georgia,serif" font-weight="700" fill="#2b2620">C</text>' +
+        '<line x1="' + (LEFT - 10.3) + '" x2="' + (LEFT - 10.3) + '" y1="' + (top + 2 * SP - 8.5) + '" y2="' + (top + 2 * SP + 8.5) + '" stroke="#2b2620" stroke-width="1.3" stroke-linecap="round"/>');
       out.push(renderVoice(vi));
     });
 
