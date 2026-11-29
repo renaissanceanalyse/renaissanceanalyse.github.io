@@ -94,6 +94,7 @@ window.SCORE = {
 
   /* Stationen = die markierten Stellen (Arbeitsauftrag 3).
      takte: markierter Bereich · start: [Takt, Zählzeit], wo die App hinspringt
+     ab: erst ab hier zählen die Klänge für die Selbstkontrolle (sonst ab Bereichsanfang)
      Lehrkraft kann eigene Stationen per Link setzen: ?stationen=8.1,29.1,40.3  */
   stations: [
     {
@@ -102,7 +103,7 @@ window.SCORE = {
       tipp: "Zählen Sie vom Altus (unten) zum Superius (oben): Tippen Sie in der Liste auf die Zeile A–S und zählen Sie auf der Klaviatur mit. Gehen Sie dann mit ▶ zum nächsten Klang."
     },
     {
-      takte: [36, 37], start: [36, 3], titel: "Takt 36–37",
+      takte: [36, 37], start: [36, 3], ab: [36, 3], titel: "Takt 36–37",
       aufgabe: "Ab Zählzeit 3 in Takt 36 singen drei Stimmen. Bestimmen Sie bei jedem Klang den Abstand vom Bassus zum Altus. Welcher Abstand kommt immer wieder? Vergleichen Sie dann Bassus und Tenor mit Station 1.",
       tipp: "Schalten Sie unten den Tenor aus (Knopf T) – dann hören Sie nur Bassus und Altus. In der Liste brauchen Sie die Zeile B–A."
     },

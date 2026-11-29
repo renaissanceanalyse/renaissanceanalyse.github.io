@@ -321,3 +321,27 @@ body.playing #score-inner svg { touch-action: none; }
 .st-acts .pill { height: 34px; font-size: 13.5px; padding: 0 11px; }
 .st-acts .pill.on { background: var(--wine); border-color: var(--wine); color: #fff; }
 .st-card .st-tip { background: #fff; border-radius: 10px; padding: 8px 10px; margin-top: 9px; font-size: 13.5px; border: 1px dashed rgba(110,29,58,.35); }
+
+/* Selbstkontrolle: Intervall wählen */
+.iv.ok { border-color: #8fc9a3; background: #f2faf4; }
+.iv .name.okn { color: #1f7a45; font-size: 16px; }
+.ans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: -1px 0 4px; padding: 8px; background: #fffaf0; border: 1px solid #ecd9a8; border-radius: 12px; }
+.ans button { height: 42px; padding: 0 2px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; font-family: inherit; }
+.ans button:active { transform: scale(.96); }
+.ans button.no { background: #fbe4e2; border-color: #eab3ae; color: #9a2a22; text-decoration: line-through; }
+.ans-fb { grid-column: 1 / -1; margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: #7a3d00; }
+.ans-map { display: block; margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+.ans-note { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 340px) { .ans button { font-size: 12.5px; height: 40px; } .ans { gap: 5px; padding: 6px; } }
+.next-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 14px; color: #1f7a45; font-weight: 600; }
+.st-prog { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.st-prog .bar { flex: 0 0 72px; height: 7px; border-radius: 4px; background: #ead7dd; overflow: hidden; }
+.st-prog .bar i { display: block; height: 100%; background: var(--wine); border-radius: 4px; }
+.st-done { margin-top: 10px; padding: 9px 10px; background: #fff; border-radius: 10px; border: 1px solid #8fc9a3; }
+.st-done > b { color: #1f7a45; font-size: 14.5px; }
+.st-sum { margin-top: 6px; font-size: 14px; line-height: 1.9; }
+.st-sum .chip { height: 19px; min-width: 19px; font-size: 11px; }
+.st-done p { margin-top: 6px; font-size: 14px; }
+.st-badge { margin-left: auto; flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: var(--muted); background: #f1ebe0; border-radius: 10px; padding: 3px 8px; }
+.st-badge.done { color: #fff; background: #2a9356; }
+.ans-map span { white-space: nowrap; }

@@ -24,7 +24,9 @@
     bassTreble: !!saved.bassTreble,
     close: false,
     tips: {},       // aufgeklappte Tipps je Station
-    stPlay: null    // Station, deren Abschnitt gerade läuft
+    stPlay: null,   // Station, deren Abschnitt gerade läuft
+    att: {},        // Fehlversuche je Abstand (Selbstkontrolle)
+    fb: null        // aktuelle Rückmeldung {key, text}
   };
   function persist() {
     try {
@@ -40,7 +42,8 @@
   /* Stationen: aus Link (?stationen=8.1,29.1) oder Standard */
   function mkStation(o) {
     return { m1: o.takte[0], m2: o.takte[1], at: (o.start[0] - 1) * 4 + (o.start[1] - 1),
-      from: (o.takte[0] - 1) * 4, to: o.takte[1] * 4, title: o.titel, task: o.aufgabe, tip: o.tipp || "", compare: !!o.vergleich };
+      from: (o.takte[0] - 1) * 4, to: o.takte[1] * 4, title: o.titel,
+      req: o.ab ? (o.ab[0] - 1) * 4 + (o.ab[1] - 1) : (o.takte[0] - 1) * 4, task: o.aufgabe, tip: o.tipp || "", compare: !!o.vergleich };
   }
   var stations = SC.stations.map(mkStation);
   if (params.get("stationen")) {
@@ -320,11 +323,110 @@
     opts = opts || {};
     cancelLater();
     state.sel = Math.max(0, Math.min(slices.length - 1, i));
-    state.countKey = null;
+    state.countKey = null; state.fb = null;
     updateSelection(opts.scroll !== false);
     renderPanel();
     if (opts.sound) playChord(slices[state.sel].notes, 1.5);
   }
+  /* ---------------- Selbstkontrolle ---------------- */
+  /* Schüler wählen den Intervallnamen; erst eine richtige Antwort zeigt ihn an. Gespeichert wird pro
+     Klang (gleiche Töne = gleicher Klang, zählt also automatisch mit) und Stimmpaar. */
+  var ANS = ["Prime", "Sekunde", "Terz", "Quarte", "Quinte", "Sexte", "Septime", "Oktave"];
+  var solved = {};
+  try { solved = JSON.parse(localStorage.getItem("am-answers") || "{}") || {}; } catch (e) {}
+  function saveSolved() { try { localStorage.setItem("am-answers", JSON.stringify(solved)); } catch (e) {} }
+  function sigOf(s) {
+    if (!s.sig) s.sig = s.notes.map(function (n) { return n.voice + ":" + n.pitch.midi; }).sort().join(",");
+    return s.sig;
+  }
+  function ansKey(s, v1, v2) { return sigOf(s) + "|" + Math.min(v1, v2) + "-" + Math.max(v1, v2); }
+  /* richtige Antwort als Index in ANS: einfacher Name (Dezime = Terz, Doppeloktave = Oktave) */
+  function ansOf(iv) { return iv.steps === 0 ? 0 : iv.simple === 0 ? 7 : iv.simple; }
+  function isSolved(s, r) { return !!solved[ansKey(s, r.lo.voice, r.hi.voice)]; }
+  function stationReq(si) {
+    var st = stations[si];
+    return slices.filter(function (x) { return x.notes.length > 1 && x.start >= st.req - 1e-6 && x.start < st.to - 1e-6; });
+  }
+  function stationProgress(si) {
+    var seen = {}, done = 0, total = 0;
+    stationReq(si).forEach(function (x) {
+      x.analysis.toBass.forEach(function (r) {
+        var k = ansKey(x, r.lo.voice, r.hi.voice);
+        if (seen[k]) return;
+        seen[k] = 1; total++; if (solved[k]) done++;
+      });
+    });
+    return { done: done, total: total };
+  }
+  function chipOf(v) { return '<span class="chip" style="background:var(--' + VKEYS[v] + ')">' + VKEYS[v] + "</span>"; }
+  function stationSummary(si) {
+    var req = stationReq(si), lines = [];
+    var pairsOf = function (x) { return x.analysis.toBass.map(function (r) { return r.lo.voice + "-" + r.hi.voice; }).join(); };
+    if (req.every(function (x) { return pairsOf(x) === pairsOf(req[0]); })) {
+      // immer dieselben Stimmen: pro Stimmpaar eine Zeile
+      req[0].analysis.toBass.forEach(function (r0, j) {
+        lines.push(chipOf(r0.lo.voice) + "–" + chipOf(r0.hi.voice) + " " + req.map(function (x) { return ANS[ansOf(x.analysis.toBass[j].iv)]; }).join(" · "));
+      });
+    } else {
+      req.forEach(function (x) {
+        lines.push("T. " + (Math.floor(x.start / 4 + 1e-9) + 1) + ": " + x.analysis.toBass.map(function (r) {
+          return chipOf(r.lo.voice) + "–" + chipOf(r.hi.voice) + " " + ANS[ansOf(r.iv)];
+        }).join(" · "));
+      });
+    }
+    return '<div class="st-sum">' + lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>";
+  }
+  function rowTones(r) {
+    playChord([r.lo], 0.6); later(function () { playChord([r.hi], 0.6); }, 450); later(function () { playChord([r.lo, r.hi], 1.2); }, 950);
+  }
+  /* Antwortknöpfe ganz sichtbar machen (die Liste liegt oft unten am Bildschirmrand) */
+  function showAns() {
+    var el = document.querySelector("#panel .ans");
+    if (el) setTimeout(function () { try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { el.scrollIntoView(false); } }, 30);
+  }
+  function firstOpenRow(s) {
+    var rows = viewRows(s);
+    for (var j = 0; j < rows.length; j++) if (!isSolved(s, rows[j])) return j;
+    return null;
+  }
+  function answer(i, k) {
+    var s = slices[state.sel], r = viewRows(s)[i];
+    if (!r) return;
+    var key = ansKey(s, r.lo.voice, r.hi.voice), want = ansOf(r.iv);
+    var at = state.att[key] || (state.att[key] = { tried: {}, n: 0 });
+    if (k === want) {
+      solved[key] = 1; saveSolved(); state.fb = null;
+      var si = stationAt(s.start), pg = si >= 0 ? stationProgress(si) : null;
+      state.countKey = firstOpenRow(s);
+      renderPanel();
+      if (pg && pg.done >= pg.total) {
+        toast("Station " + (si + 1) + " geschafft ✓");
+        var card = document.querySelector(".st-card");
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (state.countKey != null) { rowTones(viewRows(s)[state.countKey]); showAns(); }
+    } else {
+      at.tried[k] = true; at.n++;
+      var txt = k === want - 1 ? "Fast! Haben Sie den unteren Ton als 1 mitgezählt?"
+        : "Noch nicht. Zählen Sie noch einmal: unterer Ton = 1, dann jede Tonstufe bis zum oberen Ton.";
+      if (at.n >= 2) txt += '<span class="ans-map">' + ANS.map(function (x, j) { return "<span>" + (j + 1) + " " + x + "</span>"; }).join(" · ") + "</span>";
+      state.fb = { key: key, text: txt };
+      renderPanel();
+      showAns(); // Rückmeldung steht unter den Knöpfen – sichtbar machen
+    }
+  }
+  function nextOpen() {
+    var s = slices[state.sel], si = stationAt(s.start);
+    if (si < 0) return;
+    var open = stationReq(si).filter(function (x) { return x.analysis.toBass.some(function (r) { return !isSolved(x, r); }); });
+    var c = open.filter(function (x) { return x.start > s.start + 1e-6; })[0] || open[0];
+    if (!c) return;
+    if (Sound.isPlaying()) stopPlayback();
+    select(c.index, { sound: state.tapSound });
+    state.countKey = firstOpenRow(c);
+    renderPanel();
+    showAns();
+  }
+
   function stationAt(beat) {
     for (var i = 0; i < stations.length; i++) if (beat >= stations[i].from - 1e-6 && beat < stations[i].to - 1e-6) return i;
     return -1;
@@ -538,7 +640,18 @@
         '<button class="pill' + (running ? " on" : "") + '" data-act="stplay" data-st="' + si + '">' + (running ? "■ Stopp" : "▶ Abschnitt anhören") + "</button>" +
         (st.tip ? '<button class="pill" data-act="sttip" data-st="' + si + '" aria-expanded="' + !!state.tips[si] + '">' + (state.tips[si] ? "Tipp ausblenden" : "💡 Tipp") + "</button>" : "") +
         (st.compare ? '<button class="pill" data-act="stcmp">Mittelalter-Vergleich</button>' : "") +
-        "</div>" + (st.tip && state.tips[si] ? '<p class="st-tip">' + st.tip + "</p>" : "") + "</div>");
+        "</div>" + (st.tip && state.tips[si] ? '<p class="st-tip">' + st.tip + "</p>" : ""));
+      if (!state.evalOn) {
+        var pg = stationProgress(si);
+        if (pg.total && pg.done >= pg.total) {
+          html.push('<div class="st-done"><b>✓ Alle Abstände bestimmt</b>' + stationSummary(si) +
+            "<p>Was fällt Ihnen auf? Halten Sie Ihre Beobachtung für das Gespräch in der Klasse fest.</p></div>");
+        } else if (pg.total) {
+          html.push('<div class="st-prog"><span class="bar"><i style="width:' + Math.round(100 * pg.done / pg.total) + '%"></i></span>' +
+            pg.done + " von " + pg.total + " Abständen bestimmt</div>");
+        }
+      }
+      html.push("</div>");
     }
 
     var count = null;
@@ -562,18 +675,35 @@
         '<button data-view="pairs" class="' + (state.view === "pairs" ? "on" : "") + '">alle Paare</button></div></div>');
       html.push('<div class="iv-list">');
       rows.forEach(function (r, i) {
-        var nm = ivName(r.iv);
+        var nm = ivName(r.iv), key = ansKey(s, r.lo.voice, r.hi.voice), ok = !state.evalOn && !!solved[key];
         var name = state.evalOn
           ? '<div class="name">' + nm.main + (nm.sub ? "<small>" + nm.sub + "</small>" : "") +
             (state.evalOn ? '<span class="badge ' + r.iv.cls + '">' + Theory.CLS_LABEL[r.iv.cls] + "</span>" : "") + "</div>"
-          : '<div class="name hidden">' + (state.countKey === i ? "mitzählen!" : "? abzählen") + "</div>";
-        html.push('<div class="iv c-' + r.iv.cls + (state.countKey === i ? " sel" : "") + '" data-row="' + i + '">' +
+          : ok ? '<div class="name okn">✓ ' + ANS[ansOf(r.iv)] + (r.iv.tritone ? "<small>Tritonus</small>" : nm.sub ? "<small>" + nm.sub + "</small>" : "") + "</div>"
+          : '<div class="name hidden">' + (state.countKey === i ? "Welches Intervall?" : "? bestimmen") + "</div>";
+        html.push('<div class="iv c-' + r.iv.cls + (state.countKey === i ? " sel" : "") + (ok ? " ok" : "") + '" data-row="' + i + '">' +
           '<div class="who"><span class="chip" style="background:var(--' + VKEYS[r.lo.voice] + ')">' + VKEYS[r.lo.voice] + '</span>–<span class="chip" style="background:var(--' + VKEYS[r.hi.voice] + ')">' + VKEYS[r.hi.voice] + "</span></div>" +
           '<div class="notes"><span class="nn">' + nn(r.lo.pitch) + "</span> → <span class=\"nn\">" + nn(r.hi.pitch) + "</span></div>" +
           name + "</div>");
+        if (!state.evalOn && !ok && state.countKey === i) {
+          var at = state.att[key], fb = state.fb && state.fb.key === key ? state.fb : null;
+          html.push('<div class="ans" role="group" aria-label="Intervall wählen">' + ANS.map(function (a2, k) {
+            return '<button data-act="ans" data-row="' + i + '" data-a="' + k + '"' + (at && at.tried[k] ? ' class="no"' : "") + ">" + a2 + "</button>";
+          }).join("") +
+            (r.iv.steps > 7 && !state.close ? '<p class="ans-note">Mehr als eine Oktave: „Stimmen zusammenrücken“ macht das Zählen leichter.</p>' : "") +
+            (fb ? '<p class="ans-fb">' + fb.text + "</p>" : "") + "</div>");
+        }
       });
       html.push("</div>");
-      if (!state.evalOn) html.push('<p class="hint" style="font-size:12.5px;margin-top:8px">Tipp: Tippen Sie auf eine Zeile – dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wie heißt das Intervall?</p>');
+      if (!state.evalOn) {
+        var siR = stationAt(s.start);
+        var sliceDone = a.toBass.every(function (r) { return isSolved(s, r); });
+        if (siR >= 0 && sliceDone && s.start >= stations[siR].req - 1e-6) {
+          var pgR = stationProgress(siR);
+          if (pgR.done < pgR.total) html.push('<div class="next-open"><span>✓ Dieser Klang ist fertig.</span><button class="pill primary" data-act="nextopen">Nächster Klang ›</button></div>');
+        }
+        html.push('<p class="hint" style="font-size:12.5px;margin-top:8px">Tippen Sie auf eine Zeile: Die Tonstufen werden auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls.</p>');
+      }
       if (state.evalOn) {
         html.push('<div class="klang ' + a.kind + '">' + a.label + "</div>");
         html.push('<div class="legend"><span><i style="background:var(--perf)"></i>vollkommen (Prime, Oktave, Quinte)</span><span><i style="background:var(--imperf)"></i>unvollkommen (Terz, Sexte)</span><span><i style="background:var(--diss)"></i>Dissonanz (Sekunde, Septime, Tritonus, Quarte zum Bass)</span></div>');
@@ -601,6 +731,8 @@
     }
     else if (b.dataset.act === "sttip") { var t = +b.dataset.st; state.tips[t] = !state.tips[t]; renderPanel(); }
     else if (b.dataset.act === "stcmp") { if (Sound.isPlaying()) stopPlayback(); openSheet("compare"); }
+    else if (b.dataset.act === "ans") answer(+b.dataset.row, +b.dataset.a);
+    else if (b.dataset.act === "nextopen") nextOpen();
     else if (b.dataset.act === "chord") playChord(s.notes, 1.8);
     else if (b.dataset.act === "build") buildChord(s.notes);
     else if (b.dataset.act === "noterz") {
@@ -622,7 +754,8 @@
       if (state.countKey != null) {
         var r = viewRows(s)[i];
         if (!r) return;
-        playChord([r.lo], 0.6); later(function () { playChord([r.hi], 0.6); }, 450); later(function () { playChord([r.lo, r.hi], 1.2); }, 950);
+        rowTones(r);
+        showAns();
       }
     }
   });
@@ -817,7 +950,9 @@
   function stationsHtml() {
     var h = ["<h2>Stationen</h2><p class=\"muted\">Das sind die markierten Stellen in den Noten. Tippen Sie auf eine Station – die App springt direkt hin.</p>"];
     stations.forEach(function (st, i) {
-      h.push('<button class="st-item" data-st="' + i + '"><span class="st-num">' + (i + 1) + "</span><div><b>" + st.title + "</b><span>" + st.task + "</span></div></button>");
+      var pg = stationProgress(i), badge = state.evalOn || !pg.total ? "" :
+        pg.done >= pg.total ? '<em class="st-badge done">✓</em>' : pg.done ? '<em class="st-badge">' + pg.done + "/" + pg.total + "</em>" : "";
+      h.push('<button class="st-item" data-st="' + i + '"><span class="st-num">' + (i + 1) + "</span><div><b>" + st.title + "</b><span>" + st.task + "</span></div>" + badge + "</button>");
     });
     setTimeout(function () {
       document.querySelectorAll("[data-st]").forEach(function (b) {
@@ -972,13 +1107,14 @@
       TEACHER ? '<div class="row"><div>Weite Intervalle als Dezime usw.<small>Aus = „Terz + 1 Oktave“</small></div>' + sw("sw-compound", state.compound) + "</div>" : "",
       '<div class="row"><div>Bassus im Violinschlüssel<small>Violinschlüssel mit 8 statt Bassschlüssel</small></div>' + sw("sw-basstreble", state.bassTreble) + "</div>",
       '<div class="row"><div>Klang beim Antippen abspielen</div>' + sw("sw-tap", state.tapSound) + "</div>",
+      '<div class="row"><div>Meine Ergebnisse<small>Bestimmte Abstände auf diesem Gerät löschen</small></div><button class="pill" id="reset-ans">Zurücksetzen</button></div>',
       TEACHER ? '<div class="row"><div><b>Auswertung zeigen</b><small>Intervallnamen, Farben nach Konsonanz, Klangband, Dreiklang. Aus = Schüleransicht</small></div>' + sw("sw-eval", state.evalOn) + "</div>" : "",
       "</div>",
       "<h3>So funktioniert’s</h3>",
       "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm.</p>",
       "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So können Sie die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
       "<p>Die <b>markierten Stellen</b> in den Noten sind die Stationen. Dort finden Sie die Aufgabe, können den Abschnitt in Schleife anhören und sich bei Bedarf einen Tipp holen.</p>",
-      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Welche Abstände haben die Stimmen? Tippen Sie auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert – den Namen des Intervalls finden Sie selbst heraus.</p>",
+      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Welche Abstände haben die Stimmen? Tippen Sie auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls – die App sagt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
       '<h3>Kein Ton?</h3><p class="muted">iPhone: Lautlos-Schalter ausschalten und Lautstärke hochdrehen. Am besten mit Kopfhörern arbeiten – der Bass ist auf Handylautsprechern leise.</p>',
       '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, T. 1–46. Funktioniert nach dem ersten Laden auch offline.</p>'
     ].join("");
@@ -997,6 +1133,11 @@
     bind("sw-tap", "tapSound");
     bind("sw-basstreble", "bassTreble", function () { var sl = scrollEl.scrollLeft; renderScore(); scrollEl.scrollLeft = sl; });
     bind("sw-eval", "evalOn", function () { fitScore(); renderPanel(); });
+    var ra = body.querySelector("#reset-ans");
+    if (ra) ra.addEventListener("click", function () {
+      if (!confirm("Alle bestimmten Abstände auf diesem Gerät löschen?")) return;
+      solved = {}; saveSolved(); state.att = {}; state.fb = null; renderPanel(); toast("Ergebnisse gelöscht");
+    });
   }
   function applyColors() { document.body.classList.toggle("nocolor", !state.colors); }
 
