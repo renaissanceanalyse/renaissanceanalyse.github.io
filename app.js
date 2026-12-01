@@ -440,7 +440,7 @@
     } else {
       at.tried[k] = true; at.n++;
       var txt = k === want - 1 ? "Fast! Haben Sie den unteren Ton als 1 mitgezählt?"
-        : "Noch nicht. Zählen Sie noch einmal: unterer Ton = 1, dann jede Tonstufe bis zum oberen Ton.";
+        : "Noch nicht. Zählen Sie noch einmal: unterer Ton = 1, dann jede markierte Taste bis zum oberen Ton.";
       if (at.n >= 2) txt += '<span class="ans-map">' + ANS.map(function (x, j) { return "<span>" + (j + 1) + " " + x + "</span>"; }).join(" · ") + "</span>";
       state.fb = { key: key, text: txt };
       renderPanel();
@@ -532,8 +532,8 @@
       var inCount = countNums[k.m] != null;
       s.push('<rect x="' + k.x + '" y="' + top + '" width="12" height="' + (KH * 0.6) + '" rx="2" fill="' + (inCount ? "#b8860b" : "#2b2620") + '"/>');
     });
-    // Abzählhilfe
-    Object.keys(countNums).forEach(function (mm) {
+    // Abzählhilfe: Zahlen nur für die Lehrkraft (sonst stünde die Lösung schon da); Schüler zählen die markierten Tasten selbst
+    if (opts.numbers) Object.keys(countNums).forEach(function (mm) {
       mm = +mm; var black = !!BLACK[mm % 12];
       s.push('<text x="' + keyX[mm] + '" y="' + (top + (black ? 30 : 56)) + '" font-size="' + (black ? 9 : 11) + '" font-weight="700" text-anchor="middle" fill="' + (black ? "#fff" : "#8a5a00") + '">' + countNums[mm] + "</text>");
     });
@@ -707,7 +707,7 @@
             if (ai == null) {
               html.push('<div class="next-open"><span>✓ Dieser Klang ist fertig.</span><button class="pill primary" data-act="nextopen">Nächster Klang ›</button></div>');
             } else {
-              state.countKey = ai; askHere = true; // Klaviatur nummeriert diese Zeile durch
+              state.countKey = ai; askHere = true; // Klaviatur markiert die Tasten dieses Abstands
               var rq = vr[ai];
               html.push('<div class="st-ask"><div class="st-ask-h"><span>Abstand bestimmen:</span><span class="who">' + chipOf(rq.lo.voice) + "–" + chipOf(rq.hi.voice) + '</span><span class="nn">' +
                 nn(rq.lo.pitch) + " → " + nn(rq.hi.pitch) + "</span></div>" + ansBlock(s, rq, ai) + "</div>");
@@ -731,7 +731,7 @@
         ? moved.map(function (n) { return '<span class="chip" style="background:var(--' + VKEYS[n.voice] + ')">' + VKEYS[n.voice] + "</span>"; }).join("") + (moved.length === 1 ? " liegt eigentlich höher und ist" : " liegen eigentlich höher und sind") + " um Oktaven an den tiefsten Ton herangerückt. Der Abstand zum tiefsten Ton bleibt derselbe – nur ohne die Oktave dazwischen."
         : "Hier liegen schon alle Stimmen innerhalb einer Oktave.") + "</p>");
     }
-    html.push('<div class="kbd-wrap">' + keyboardSvg(viewNotes(s), { count: count, plain: state.close }) + "</div>");
+    html.push('<div class="kbd-wrap">' + keyboardSvg(viewNotes(s), { count: count, plain: state.close, numbers: state.evalOn }) + "</div>");
 
     if (s.notes.length < 2) {
       html.push('<p class="hint">' + (s.notes.length === 0 ? "Hier ist überall Pause." : "Hier singt nur eine Stimme. Gehen Sie mit ◀ ▶ weiter oder tippen Sie in den Noten auf eine Stelle, an der mehrere Stimmen gleichzeitig klingen.") + "</p>");
@@ -757,7 +757,7 @@
       if (!state.evalOn) {
         html.push('<p class="hint" style="font-size:12.5px;margin-top:8px">' + (askHere
           ? "Der Abstand mit Rahmen wird oben gerade bestimmt. Tippen Sie auf eine andere Zeile, um mit ihr weiterzumachen."
-          : "Tippen Sie auf eine Zeile: Die Tonstufen werden auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls.") + "</p>");
+          : "Tippen Sie auf eine Zeile: Die beiden Töne und die Tonstufen dazwischen werden auf der Klaviatur markiert. Zählen Sie selbst ab und wählen Sie dann den Namen des Intervalls.") + "</p>");
       }
       if (state.evalOn) {
         html.push('<div class="klang ' + a.kind + '">' + a.label + "</div>");
@@ -1242,7 +1242,7 @@
       "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm. Ein Tipp auf den Bassschlüssel schreibt den Bassus im Violinschlüssel.</p>",
       "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So können Sie die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
       "<p>Die <b>markierten Stellen</b> in den Noten sind die Stationen. Dort finden Sie die Aufgabe, können den Abschnitt in Schleife anhören und sich bei Bedarf einen Tipp holen.</p>",
-      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Bestimmen Sie die Abstände der Stimmen: Tippen Sie auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls – die App sagt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
+      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Bestimmen Sie die Abstände der Stimmen: Tippen Sie auf eine Zeile, dann werden die beiden Töne und die Tonstufen dazwischen auf der Klaviatur markiert. Zählen Sie selbst ab und wählen Sie dann den Namen des Intervalls – die App sagt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
       '<h3>Kein Ton?</h3><p class="muted">iPhone: Lautlos-Schalter ausschalten und Lautstärke hochdrehen. Am besten mit Kopfhörern arbeiten – der Bass ist auf Handylautsprechern leise.</p>',
       '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, T. 1–46. Funktioniert nach dem ersten Laden auch offline.</p>'
     ].join("");

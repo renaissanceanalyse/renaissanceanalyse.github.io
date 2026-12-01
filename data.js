@@ -101,7 +101,7 @@ window.SCORE = {
     {
       takte: [32, 33], start: [32, 1], titel: "Takt 32–33",
       aufgabe: "Hier singen nur zwei Stimmen. Bestimmen Sie bei jedem Klang den Abstand zwischen ihnen und beschreiben Sie Auffälligkeiten.",
-      tipp: "Zählen Sie vom Altus (unten) zum Superius (oben): Tippen Sie in der Liste auf die Zeile A–S und zählen Sie auf der Klaviatur mit. Gehen Sie dann mit ▶ zum nächsten Klang."
+      tipp: "Zählen Sie auf der Klaviatur die markierten Tasten vom Altus (unten) bis zum Superius (oben) ab. Der untere Ton ist 1."
     },
     {
       takte: [36, 37], start: [36, 2], ab: [36, 2], titel: "Takt 36–37",
