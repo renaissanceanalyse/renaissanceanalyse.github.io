@@ -367,3 +367,8 @@ body.playing #score-inner svg { touch-action: none; }
 .st-ask-h .nn { font-family: Georgia, serif; font-weight: 600; font-size: 16px; }
 .st-card .ans { margin: 0; }
 .st-card .next-open { margin-top: 10px; }
+
+/* Stimmknöpfe: freien Platz nutzen, Tippfläche bis in die Lücken, sichtbares Antippen */
+.voice-toggles .vt { flex: 1 1 0; max-width: 46px; min-width: 28px; position: relative; transition: transform .08s; }
+.voice-toggles .vt::before { content: ""; position: absolute; top: -7px; bottom: -10px; left: -5px; right: -5px; } /* ab Innenkante des 2-px-Rands gemessen: reicht 3 px über den Knopf, schließt die Lücke */
+.voice-toggles .vt:active { transform: scale(.93); }
