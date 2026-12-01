@@ -660,7 +660,7 @@
         var pg = stationProgress(si);
         if (pg.total && pg.done >= pg.total) {
           html.push('<div class="st-done"><b>✓ Alle Abstände bestimmt</b>' + stationSummary(si) +
-            "<p>Was fällt Ihnen auf? Halten Sie Ihre Beobachtung für das Gespräch in der Klasse fest.</p></div>");
+            "<p>Beschreiben Sie Auffälligkeiten und halten Sie sie für das Gespräch in der Klasse fest.</p></div>");
         } else if (pg.total) {
           html.push('<div class="st-prog"><span class="bar"><i style="width:' + Math.round(100 * pg.done / pg.total) + '%"></i></span>' +
             pg.done + " von " + pg.total + " Abständen bestimmt</div>");
@@ -695,7 +695,7 @@
           ? '<div class="name">' + nm.main + (nm.sub ? "<small>" + nm.sub + "</small>" : "") +
             (state.evalOn ? '<span class="badge ' + r.iv.cls + '">' + Theory.CLS_LABEL[r.iv.cls] + "</span>" : "") + "</div>"
           : ok ? '<div class="name okn">✓ ' + ANS[ansOf(r.iv)] + (r.iv.tritone ? "<small>Tritonus</small>" : nm.sub ? "<small>" + nm.sub + "</small>" : "") + "</div>"
-          : '<div class="name hidden">' + (state.countKey === i ? "Welches Intervall?" : "? bestimmen") + "</div>";
+          : '<div class="name hidden">' + (state.countKey === i ? "Intervall bestimmen" : "? bestimmen") + "</div>";
         html.push('<div class="iv c-' + r.iv.cls + (state.countKey === i ? " sel" : "") + (ok ? " ok" : "") + '" data-row="' + i + '">' +
           '<div class="who"><span class="chip" style="background:var(--' + VKEYS[r.lo.voice] + ')">' + VKEYS[r.lo.voice] + '</span>–<span class="chip" style="background:var(--' + VKEYS[r.hi.voice] + ')">' + VKEYS[r.hi.voice] + "</span></div>" +
           '<div class="notes"><span class="nn">' + nn(r.lo.pitch) + "</span> → <span class=\"nn\">" + nn(r.hi.pitch) + "</span></div>" +
@@ -1017,7 +1017,6 @@
 
   /* --- Vergleich Mittelalter / Renaissance --- */
   var PASSAGES = [
-    { id: "solemni", from: 39 * 4 + 2, to: 44 * 4, label: "„solemni plena gaudio“ (T. 40–44)" },
     { id: "virgo", from: 24 * 4, to: 30 * 4 + 2, label: "„Virgo serena“ (T. 25–31)" } // nur bis T. 31, Zählzeit 1
   ];
   function organumNotes(p) {
@@ -1049,9 +1048,11 @@
     return out;
   }
   function compareHtml() {
-    return ['<h2>Mittelalter oder Renaissance?</h2>',
-      '<p class="muted">Dieselbe Melodie des Superius – einmal so, wie Josquin sie vertont hat, einmal im Stil des frühen Mittelalters' + (state.evalOn ? " (parallele Quinten und Oktaven)" : " (Organum)") + '. Was klingt anders?</p>',
-      '<div class="seg" id="cmp-pass" style="margin:6px 0">' + PASSAGES.map(function (p, i) { return '<button data-p="' + i + '" class="' + (i === 0 ? "on" : "") + '">' + p.label + "</button>"; }).join("") + "</div>",
+    return ['<h2>Mittelalter und Renaissance im Vergleich</h2>',
+      '<p class="muted">Dieselbe Melodie des Superius – einmal so, wie Josquin sie vertont hat, einmal im Stil des frühen Mittelalters' + (state.evalOn ? " (parallele Quinten und Oktaven)" : " (Organum)") + '. Beschreiben Sie Unterschiede im Klang.</p>',
+      PASSAGES.length > 1
+        ? '<div class="seg" id="cmp-pass" style="margin:6px 0">' + PASSAGES.map(function (p, i) { return '<button data-p="' + i + '" class="' + (i === 0 ? "on" : "") + '">' + p.label + "</button>"; }).join("") + "</div>"
+        : '<div id="cmp-pass" class="cmp-one">' + PASSAGES[0].label + "</div>",
       '<div class="btn-row"><button class="big-btn" data-cmp="orig">Josquin<small>Renaissance, um 1480</small></button><button class="big-btn" data-cmp="org">Mittelalter-Stil<small>' + (state.evalOn ? "Quinten &amp; Oktaven parallel" : "Organum, um 900") + '</small></button></div>',
       '<div class="card"><div class="mini-kbd" id="cmp-kbd">' + keyboardSvg([]) + '</div><div class="cmp-live" id="cmp-live">Tippen Sie oben auf eine Version.</div></div>',
       state.evalOn ? ["<h3>Warum galt die Terz im Mittelalter als unrein?</h3>",
@@ -1129,7 +1130,7 @@
       "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm.</p>",
       "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So können Sie die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
       "<p>Die <b>markierten Stellen</b> in den Noten sind die Stationen. Dort finden Sie die Aufgabe, können den Abschnitt in Schleife anhören und sich bei Bedarf einen Tipp holen.</p>",
-      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Welche Abstände haben die Stimmen? Tippen Sie auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls – die App sagt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
+      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Bestimmen Sie die Abstände der Stimmen: Tippen Sie auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls – die App sagt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
       '<h3>Kein Ton?</h3><p class="muted">iPhone: Lautlos-Schalter ausschalten und Lautstärke hochdrehen. Am besten mit Kopfhörern arbeiten – der Bass ist auf Handylautsprechern leise.</p>',
       '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, T. 1–46. Funktioniert nach dem ersten Laden auch offline.</p>'
     ].join("");

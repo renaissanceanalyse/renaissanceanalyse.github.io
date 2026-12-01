@@ -345,3 +345,4 @@ body.playing #score-inner svg { touch-action: none; }
 .st-badge { margin-left: auto; flex: none; font-style: normal; font-size: 13px; font-weight: 700; color: var(--muted); background: #f1ebe0; border-radius: 10px; padding: 3px 8px; }
 .st-badge.done { color: #fff; background: #2a9356; }
 .ans-map span { white-space: nowrap; }
+.cmp-one { margin: 6px 0 2px; font-weight: 600; font-size: 15px; }
