@@ -19,7 +19,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background: var(--bg); color: var(--ink);
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
+  /* Gummiband: siehe html-Regel unten (overscroll-behavior gehört auf html, nicht auf body) */
 }
 button { font: inherit; color: inherit; }
 #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); max-width: 1100px; margin: 0 auto; }
@@ -372,3 +372,9 @@ body.playing #score-inner svg { touch-action: none; }
 .voice-toggles .vt { flex: 1 1 0; max-width: 46px; min-width: 28px; position: relative; transition: transform .08s; }
 .voice-toggles .vt::before { content: ""; position: absolute; top: -7px; bottom: -10px; left: -5px; right: -5px; } /* ab Innenkante des 2-px-Rands gemessen: reicht 3 px über den Knopf, schließt die Lücke */
 .voice-toggles .vt:active { transform: scale(.93); }
+
+/* Kein Gummiband: die App lässt sich nicht mehr wie Kaugummi nach unten/oben ziehen.
+   Auf html (nicht body!), dazu in jedem Bereich, der selbst scrollt. */
+html { overscroll-behavior: none; }
+.panel, #sheet, .lupe, .cmp-band { overscroll-behavior: none; }
+#score-scroll { overscroll-behavior: none; }
