@@ -408,6 +408,15 @@
     var el = document.querySelector("#panel .ans");
     if (el) setTimeout(function () { try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { el.scrollIntoView(false); } }, 30);
   }
+  /* Acht Antwortknöpfe für eine Abstandszeile (mit Rückmeldung) */
+  function ansBlock(s, r, i) {
+    var key = ansKey(s, r.lo.voice, r.hi.voice), at = state.att[key], fb = state.fb && state.fb.key === key ? state.fb : null;
+    return '<div class="ans" role="group" aria-label="Intervall wählen">' + ANS.map(function (a2, k) {
+      return '<button data-act="ans" data-row="' + i + '" data-a="' + k + '"' + (at && at.tried[k] ? ' class="no"' : "") + ">" + a2 + "</button>";
+    }).join("") +
+      (r.iv.steps > 7 && !state.close ? '<p class="ans-note">Mehr als eine Oktave: „Stimmen zusammenrücken“ macht das Zählen leichter.</p>' : "") +
+      (fb ? '<p class="ans-fb">' + fb.text + "</p>" : "") + "</div>";
+  }
   function firstOpenRow(s) {
     var rows = viewRows(s);
     for (var j = 0; j < rows.length; j++) if (!isSolved(s, rows[j])) return j;
@@ -674,7 +683,7 @@
     if (state.evalOn && a.kind !== "empty" && a.toBass && a.toBass.some(function (x) { return x.iv.cls === "imperf"; }))
       html.push('<button class="pill" data-act="noterz">ohne Terz/Sexte</button>');
     html.push("</div></div>");
-    var si = stationAt(s.start);
+    var si = stationAt(s.start), askHere = false;
     if (si >= 0) {
       var st = stations[si], running = state.stPlay === si; // wird beim Stoppen (endUi) zurückgesetzt
       html.push('<div class="st-card"><div class="st-top"><span class="st-num">' + (si + 1) + "</span><b>Station " + (si + 1) + " · " + st.title + "</b></div>" +
@@ -691,6 +700,21 @@
         } else if (pg.total) {
           html.push('<div class="st-prog"><span class="bar"><i style="width:' + Math.round(100 * pg.done / pg.total) + '%"></i></span>' +
             pg.done + " von " + pg.total + " Abständen bestimmt</div>");
+          // Intervall gleich hier eingeben (nicht erst unten in der Liste suchen)
+          if (s.notes.length > 1 && s.start >= st.req - 1e-6) {
+            var vr = viewRows(s);
+            var ai = state.countKey != null && vr[state.countKey] && !isSolved(s, vr[state.countKey]) ? state.countKey : firstOpenRow(s);
+            if (ai == null) {
+              html.push('<div class="next-open"><span>✓ Dieser Klang ist fertig.</span><button class="pill primary" data-act="nextopen">Nächster Klang ›</button></div>');
+            } else {
+              state.countKey = ai; askHere = true; // Klaviatur nummeriert diese Zeile durch
+              var rq = vr[ai];
+              html.push('<div class="st-ask"><div class="st-ask-h"><span>Abstand bestimmen:</span><span class="who">' + chipOf(rq.lo.voice) + "–" + chipOf(rq.hi.voice) + '</span><span class="nn">' +
+                nn(rq.lo.pitch) + " → " + nn(rq.hi.pitch) + "</span></div>" + ansBlock(s, rq, ai) + "</div>");
+            }
+          } else {
+            html.push('<div class="next-open"><span>Dieser Klang gehört nicht zur Aufgabe.</span><button class="pill primary" data-act="nextopen">Zum Klang der Aufgabe ›</button></div>');
+          }
         }
       }
       html.push("</div>");
@@ -727,24 +751,13 @@
           '<div class="who"><span class="chip" style="background:var(--' + VKEYS[r.lo.voice] + ')">' + VKEYS[r.lo.voice] + '</span>–<span class="chip" style="background:var(--' + VKEYS[r.hi.voice] + ')">' + VKEYS[r.hi.voice] + "</span></div>" +
           '<div class="notes"><span class="nn">' + nn(r.lo.pitch) + "</span> → <span class=\"nn\">" + nn(r.hi.pitch) + "</span></div>" +
           name + "</div>");
-        if (!state.evalOn && !ok && state.countKey === i) {
-          var at = state.att[key], fb = state.fb && state.fb.key === key ? state.fb : null;
-          html.push('<div class="ans" role="group" aria-label="Intervall wählen">' + ANS.map(function (a2, k) {
-            return '<button data-act="ans" data-row="' + i + '" data-a="' + k + '"' + (at && at.tried[k] ? ' class="no"' : "") + ">" + a2 + "</button>";
-          }).join("") +
-            (r.iv.steps > 7 && !state.close ? '<p class="ans-note">Mehr als eine Oktave: „Stimmen zusammenrücken“ macht das Zählen leichter.</p>' : "") +
-            (fb ? '<p class="ans-fb">' + fb.text + "</p>" : "") + "</div>");
-        }
+        if (!state.evalOn && !ok && state.countKey === i && !askHere) html.push(ansBlock(s, r, i));
       });
       html.push("</div>");
       if (!state.evalOn) {
-        var siR = stationAt(s.start);
-        var sliceDone = a.toBass.every(function (r) { return isSolved(s, r); });
-        if (siR >= 0 && sliceDone && s.start >= stations[siR].req - 1e-6) {
-          var pgR = stationProgress(siR);
-          if (pgR.done < pgR.total) html.push('<div class="next-open"><span>✓ Dieser Klang ist fertig.</span><button class="pill primary" data-act="nextopen">Nächster Klang ›</button></div>');
-        }
-        html.push('<p class="hint" style="font-size:12.5px;margin-top:8px">Tippen Sie auf eine Zeile: Die Tonstufen werden auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls.</p>');
+        html.push('<p class="hint" style="font-size:12.5px;margin-top:8px">' + (askHere
+          ? "Der Abstand mit Rahmen wird oben gerade bestimmt. Tippen Sie auf eine andere Zeile, um mit ihr weiterzumachen."
+          : "Tippen Sie auf eine Zeile: Die Tonstufen werden auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls.") + "</p>");
       }
       if (state.evalOn) {
         html.push('<div class="klang ' + a.kind + '">' + a.label + "</div>");
