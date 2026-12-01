@@ -1,7 +1,7 @@
 /* Offline-Cache: nach dem ersten Laden läuft die App auch ohne Internet.
    Strategie: immer zuerst das Netz fragen (ohne Browser-Cache, damit Korrekturen sofort ankommen),
    bei schlechtem Netz nach 4 s die gespeicherte Version nehmen. */
-var CACHE = "ave-maria-v17";
+var CACHE = "ave-maria-v18";
 var FILES = ["./", "index.html", "style.css", "data.js", "theory.js", "audio.js", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

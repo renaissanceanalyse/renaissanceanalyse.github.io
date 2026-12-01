@@ -593,10 +593,18 @@
       });
       var maxOff = Math.max.apply(null, disp), any = maxOff > 0, bx = cx - maxOff * 4.3;
       var g = ['<g class="lcol" data-slice="' + c.index + '"><rect x="' + (cx - CW / 2) + '" y="0" width="' + CW + '" height="' + fmt(vbH) + '" fill="transparent"/>'];
+      // Hilfslinien: jede nur so breit wie die Noten, die sie wirklich brauchen
+      var qs = ns.map(function (n) { return lpos(n.pitch); }), xs = disp.map(function (d) { return bx + d * 8.6; });
+      var ledger = function (a, need) {
+        var lo = 1e9, hi = -1e9;
+        qs.forEach(function (q, j) { if (need(q)) { lo = Math.min(lo, xs[j]); hi = Math.max(hi, xs[j]); } });
+        if (hi >= lo) g.push('<line x1="' + fmt(lo - 6.5) + '" x2="' + fmt(hi + 6.5) + '" y1="' + fmt(ly(a)) + '" y2="' + fmt(ly(a)) + '" stroke="#5c554b" stroke-width=".9"/>');
+      };
+      var qMin = Math.min.apply(null, qs), qMax = Math.max.apply(null, qs);
+      for (var a = -2; a >= qMin; a -= 2) ledger(a, function (q) { return q <= a; });
+      for (var b = 10; b <= qMax; b += 2) ledger(b, function (q) { return q >= b; });
       ns.forEach(function (n, j) {
-        var q = lpos(n.pitch), y = ly(q), x = bx + disp[j] * 8.6;
-        for (var a = -2; a >= q; a -= 2) g.push('<line x1="' + (bx - 7) + '" x2="' + (bx + 7 + maxOff * 8.6) + '" y1="' + fmt(ly(a)) + '" y2="' + fmt(ly(a)) + '" stroke="#5c554b" stroke-width=".9"/>');
-        for (var b = 10; b <= q; b += 2) g.push('<line x1="' + (bx - 7) + '" x2="' + (bx + 7 + maxOff * 8.6) + '" y1="' + fmt(ly(b)) + '" y2="' + fmt(ly(b)) + '" stroke="#5c554b" stroke-width=".9"/>');
+        var q = qs[j], y = ly(q), x = xs[j];
         if (n.pitch.acc) g.push('<text x="' + (bx - 13) + '" y="' + fmt(y + 4) + '" font-size="12" fill="var(--' + VKEYS[n.voice] + ')">' + (n.pitch.acc > 0 ? "♯" : "♭") + '</text>');
         g.push('<ellipse cx="' + fmt(x) + '" cy="' + fmt(y) + '" rx="4.4" ry="3.2" transform="rotate(-22 ' + fmt(x) + " " + fmt(y) + ')" fill="var(--' + VKEYS[n.voice] + ')"/>');
       });
@@ -1010,7 +1018,7 @@
   /* --- Vergleich Mittelalter / Renaissance --- */
   var PASSAGES = [
     { id: "solemni", from: 39 * 4 + 2, to: 44 * 4, label: "„solemni plena gaudio“ (T. 40–44)" },
-    { id: "virgo", from: 24 * 4, to: 31 * 4, label: "„Virgo serena“ (T. 25–31)" }
+    { id: "virgo", from: 24 * 4, to: 30 * 4 + 2, label: "„Virgo serena“ (T. 25–31)" } // nur bis T. 31, Zählzeit 1
   ];
   function organumNotes(p) {
     // Sopranmelodie + parallele Quinte darunter + Oktavverdopplungen = Quint-Organum
