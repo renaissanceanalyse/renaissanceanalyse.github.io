@@ -90,6 +90,23 @@
   function fmt(n) { return Math.round(n * 10) / 10; }
 
   var TREBLE_PATH = "M9.6 23.2C6.4 24.3 4.2 21.4 6.1 18.8 8 16.3 12.9 16.9 13.1 21.4 13.3 26.4 4.4 28.4 2.2 23 .2 17.4 9.2 11.7 11.1 6.3 12.4 2.4 11.6-3.6 9.7-3.8 7.7-4 6.6.2 7.1 4.2L9.7 33C10.1 36.8 5.6 38 4.6 35";
+  /* kleiner weißer Schlüssel für das „B“-Kästchen links (beim Scrollen) */
+  function miniClef(c) {
+    if (c === "bass") return '<svg viewBox="-1 -8 21 31" width="17" height="24" aria-hidden="true"><g fill="#fff" stroke="#fff"><circle cx="2.4" cy="0" r="2.6" stroke="none"/><path d="M1 0c0-6 10-8.2 13-2.6 3 6.5-3.8 15.5-13.6 20.4" fill="none" stroke-width="2.2"/><circle cx="17.6" cy="-3.4" r="1.4" stroke="none"/><circle cx="17.6" cy="3.4" r="1.4" stroke="none"/></g></svg>';
+    return '<svg viewBox="0 -6 16 55" width="12" height="27" aria-hidden="true"><path d="' + TREBLE_PATH + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><text x="5" y="48" font-size="10" fill="#fff" font-family="Georgia,serif">8</text></svg>';
+  }
+  /* Noten neu zeichnen, ohne dass die Ansicht verrutscht (die Höhe und damit der Maßstab kann sich ändern) */
+  function redrawScoreKeepView() {
+    var vw = scrollEl.clientWidth, mid = (scrollEl.scrollLeft + vw / 2) / scale;
+    renderScore();
+    scrollEl.scrollLeft = Math.max(0, mid * scale - vw / 2);
+    updateLabels(); // Kästchen links und „Anfang“-Knopf sofort wieder richtig zeigen
+  }
+  function toggleBassClef() {
+    state.bassTreble = !state.bassTreble; persist();
+    redrawScoreKeepView();
+    toast(state.bassTreble ? "Bassus im Violinschlüssel (klingt eine Oktave tiefer)" : "Bassus im Bassschlüssel");
+  }
   function clefSvg(v) {
     var top = staffTop(v), c = clefOf(v);
     if (c === "bass") {
@@ -135,6 +152,8 @@
       out.push("</g>");
       for (var b = 1; b <= SC.measures; b++) out.push('<line class="bar" x1="' + barX(b) + '" x2="' + barX(b) + '" y1="' + top + '" y2="' + (top + 4 * SP) + '"/>');
       out.push(clefSvg(vi));
+      // Bassschlüssel antippen = Violinschlüssel (mit 8) und zurück
+      if (vi === 3) out.push('<rect class="clef-tg" x="' + (X0 + 4) + '" y="' + (top - 12) + '" width="30" height="' + (4 * SP + 26) + '" fill="transparent"><title>Schlüssel wechseln</title></rect>');
       out.push('<text class="vname" x="' + (X0 - 3) + '" y="' + (top + 2 * SP + 3.5) + '" fill="var(--' + VKEYS[vi] + ')">' + v.name + "</text>");
       // Alla breve (¢): C mit senkrechtem Strich – gezählt wird in Halben
       out.push('<text x="' + (LEFT - 15) + '" y="' + (top + 2 * SP + 4.5) + '" font-size="13" font-family="Georgia,serif" font-weight="700" fill="#2b2620">C</text>' +
@@ -268,7 +287,9 @@
     svgEl.setAttribute("width", Math.round(W * scale));
     var labels = document.getElementById("score-labels");
     labels.innerHTML = VOICES.map(function (v, vi) {
-      return '<span style="top:' + Math.round((staffTop(vi) + 2 * SP) * scale) + "px;background:var(--" + VKEYS[vi] + ')">' + v.id + "</span>";
+      var top = Math.round((staffTop(vi) + 2 * SP) * scale);
+      if (vi === 3) return '<button class="lbl-clef" style="top:' + top + 'px;background:var(--B)" aria-label="Bassus: Schlüssel wechseln">' + miniClef(clefOf(3)) + "</button>";
+      return '<span style="top:' + top + "px;background:var(--" + VKEYS[vi] + ')">' + v.id + "</span>";
     }).join("");
     updateLabels();
     document.body.classList.toggle("eval", state.evalOn);
@@ -563,6 +584,35 @@
   function viewAnalysis(s) { return state.close ? closeAnalysis(s) : s.analysis; }
   function viewRows(s) { var a = viewAnalysis(s); return state.view === "pairs" ? a.pairs : a.toBass; }
 
+  /* Ein Klang als Notenköpfe in einem System: Sekunden und Einklänge nebeneinander,
+     Hilfslinien nur so breit wie die Noten, die sie brauchen. Für Lupe und Notenband im Vergleich. */
+  function chordHeads(notes, cx, ly, lpos) {
+    var ns = notes.slice().sort(function (a, b) { return a.pitch.dia - b.pitch.dia || a.pitch.midi - b.pitch.midi; });
+    if (!ns.length) return "";
+    var prev = null, prevOff = 0, disp = ns.map(function (n) {
+      var off = 0;
+      if (prev !== null && n.pitch.dia === prev) off = prevOff + 1;
+      else if (prev !== null && n.pitch.dia - prev === 1 && prevOff === 0) off = 1;
+      prev = n.pitch.dia; prevOff = off; return off;
+    });
+    var maxOff = Math.max.apply(null, disp), bx = cx - maxOff * 4.3, g = [];
+    var qs = ns.map(function (n) { return lpos(n.pitch); }), xs = disp.map(function (d) { return bx + d * 8.6; });
+    var ledger = function (a, need) {
+      var lo = 1e9, hi = -1e9;
+      qs.forEach(function (q, j) { if (need(q)) { lo = Math.min(lo, xs[j]); hi = Math.max(hi, xs[j]); } });
+      if (hi >= lo) g.push('<line x1="' + fmt(lo - 6.5) + '" x2="' + fmt(hi + 6.5) + '" y1="' + fmt(ly(a)) + '" y2="' + fmt(ly(a)) + '" stroke="#5c554b" stroke-width=".9"/>');
+    };
+    var qMin = Math.min.apply(null, qs), qMax = Math.max.apply(null, qs);
+    for (var a = -2; a >= qMin; a -= 2) ledger(a, function (q) { return q <= a; });
+    for (var b = 10; b <= qMax; b += 2) ledger(b, function (q) { return q >= b; });
+    ns.forEach(function (n, j) {
+      var y = ly(qs[j]), x = xs[j];
+      if (n.pitch.acc) g.push('<text x="' + fmt(bx - 13) + '" y="' + fmt(y + 4) + '" font-size="12" fill="var(--' + VKEYS[n.voice] + ')">' + (n.pitch.acc > 0 ? "♯" : "♭") + '</text>');
+      g.push('<ellipse cx="' + fmt(x) + '" cy="' + fmt(y) + '" rx="4.4" ry="3.2" transform="rotate(-22 ' + fmt(x) + " " + fmt(y) + ')" fill="var(--' + VKEYS[n.voice] + ')"/>');
+    });
+    return g.join("");
+  }
+
   function lupeSvg(sel) {
     var m = Math.floor(sel.start / 4 + 1e-9);
     var cols = measureSlices(m);
@@ -583,31 +633,8 @@
     o.push('<g transform="translate(8,' + fmt(T) + ')"><path d="' + TREBLE_PATH + '" fill="none" stroke="#2b2620" stroke-width="1.7" stroke-linecap="round"/></g>');
     cols.forEach(function (c, i) {
       var cx = CL + i * CW + CW / 2;
-      var ns = closeOf(c).slice().sort(function (a, b) { return a.pitch.dia - b.pitch.dia || a.pitch.midi - b.pitch.midi; });
-      // Sekunden und Einklänge nebeneinander setzen
-      var prev = null, prevOff = 0, disp = ns.map(function (n) {
-        var off = 0;
-        if (prev !== null && n.pitch.dia === prev) off = prevOff + 1;
-        else if (prev !== null && n.pitch.dia - prev === 1 && prevOff === 0) off = 1;
-        prev = n.pitch.dia; prevOff = off; return off;
-      });
-      var maxOff = Math.max.apply(null, disp), any = maxOff > 0, bx = cx - maxOff * 4.3;
       var g = ['<g class="lcol" data-slice="' + c.index + '"><rect x="' + (cx - CW / 2) + '" y="0" width="' + CW + '" height="' + fmt(vbH) + '" fill="transparent"/>'];
-      // Hilfslinien: jede nur so breit wie die Noten, die sie wirklich brauchen
-      var qs = ns.map(function (n) { return lpos(n.pitch); }), xs = disp.map(function (d) { return bx + d * 8.6; });
-      var ledger = function (a, need) {
-        var lo = 1e9, hi = -1e9;
-        qs.forEach(function (q, j) { if (need(q)) { lo = Math.min(lo, xs[j]); hi = Math.max(hi, xs[j]); } });
-        if (hi >= lo) g.push('<line x1="' + fmt(lo - 6.5) + '" x2="' + fmt(hi + 6.5) + '" y1="' + fmt(ly(a)) + '" y2="' + fmt(ly(a)) + '" stroke="#5c554b" stroke-width=".9"/>');
-      };
-      var qMin = Math.min.apply(null, qs), qMax = Math.max.apply(null, qs);
-      for (var a = -2; a >= qMin; a -= 2) ledger(a, function (q) { return q <= a; });
-      for (var b = 10; b <= qMax; b += 2) ledger(b, function (q) { return q >= b; });
-      ns.forEach(function (n, j) {
-        var q = qs[j], y = ly(q), x = xs[j];
-        if (n.pitch.acc) g.push('<text x="' + (bx - 13) + '" y="' + fmt(y + 4) + '" font-size="12" fill="var(--' + VKEYS[n.voice] + ')">' + (n.pitch.acc > 0 ? "♯" : "♭") + '</text>');
-        g.push('<ellipse cx="' + fmt(x) + '" cy="' + fmt(y) + '" rx="4.4" ry="3.2" transform="rotate(-22 ' + fmt(x) + " " + fmt(y) + ')" fill="var(--' + VKEYS[n.voice] + ')"/>');
-      });
+      g.push(chordHeads(closeOf(c), cx, ly, lpos));
       g.push('<text x="' + cx + '" y="' + fmt(vbH - 6) + '" font-size="8" text-anchor="middle" fill="#9a8f80">' + zzText(c.start) + "</text></g>");
       o.push(g.join(""));
     });
@@ -887,6 +914,9 @@
       if (Sound.isPlaying()) stopPlayback(); else startPlayback();
     });
     document.getElementById("btn-start").addEventListener("click", toStart);
+    document.getElementById("score-labels").addEventListener("click", function (e) {
+      if (e.target.closest(".lbl-clef")) toggleBassClef();
+    });
     document.getElementById("btn-prev").addEventListener("click", function () { if (Sound.isPlaying()) stopPlayback(); step(-1); });
     document.getElementById("btn-next").addEventListener("click", function () { if (Sound.isPlaying()) stopPlayback(); step(1); });
     var loopBtn = document.getElementById("btn-loop");
@@ -912,6 +942,7 @@
     scrollEl.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY, sl: scrollEl.scrollLeft }; });
     scrollEl.addEventListener("click", function (e) {
       if (down && (Math.abs(e.clientX - down.x) > 10 || Math.abs(scrollEl.scrollLeft - down.sl) > 10)) return;
+      if (e.target.closest && e.target.closest(".clef-tg")) { toggleBassClef(); return; }
       var r = svgEl.getBoundingClientRect();
       var x = (e.clientX - r.left) / scale;
       var best = 0, bd = 1e9;
@@ -1047,6 +1078,53 @@
     });
     return out;
   }
+  /* Notenband im Vergleich: alle Klänge des Abschnitts zusammengerückt in einem System */
+  function bandCols(list, p, organum) {
+    var times = {};
+    list.forEach(function (n) {
+      if (n.start + n.dur <= p.from + 1e-6 || n.start >= p.to - 1e-6) return;
+      var s = Math.max(n.start, p.from); times[s.toFixed(3)] = s;
+    });
+    var cols = [];
+    Object.keys(times).map(function (k) { return times[k]; }).sort(function (a, b) { return a - b; }).forEach(function (t) {
+      var ns = notesAtBeat(list, t, organum);
+      if (ns.length) cols.push({ start: t, notes: closeNotes(ns) });
+    });
+    // gemeinsame Oktavlage für den ganzen Abschnitt, möglichst mitten im Violinschlüssel
+    var lo = 1e9, hi = -1e9;
+    cols.forEach(function (c) { c.notes.forEach(function (n) { lo = Math.min(lo, n.pitch.dia - 30); hi = Math.max(hi, n.pitch.dia - 30); }); });
+    var k = Math.round((4 - (lo + hi) / 2) / 7);
+    while (hi + 7 * k > 12) k--;
+    if (k) cols.forEach(function (c) {
+      c.notes = c.notes.map(function (n) { return { voice: n.voice, pitch: pitchFromMidiDia(n.pitch.midi + 12 * k, n.pitch.dia + 7 * k) }; });
+    });
+    return cols;
+  }
+  var BAND_CL = 36, BAND_CW = 30;
+  function bandSvg(cols) {
+    var lpos = function (p) { return p.dia - 30; };
+    var lo = 0, hi = 8;
+    cols.forEach(function (c) { c.notes.forEach(function (n) { var q = lpos(n.pitch); lo = Math.min(lo, q); hi = Math.max(hi, q); }); });
+    var T = 20 + Math.max(0, hi - 8) * SP / 2; // oben Platz für die Taktzahlen
+    var ly = function (q) { return T + (8 - q) * SP / 2; };
+    var vbW = BAND_CL + cols.length * BAND_CW + 6, vbH = ly(Math.min(lo, 0)) + 7;
+    var o = ['<svg viewBox="0 0 ' + vbW + " " + fmt(vbH) + '" width="' + Math.round(vbW * 1.5) + '" height="' + Math.round(vbH * 1.5) + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Die Klänge des Abschnitts in einem System">'];
+    o.push('<rect id="band-hl" x="0" y="2" width="' + (BAND_CW - 4) + '" height="' + fmt(vbH - 4) + '" rx="5" fill="rgba(255,196,0,.22)" stroke="rgba(214,150,0,.55)" stroke-width=".8" visibility="hidden"/>');
+    for (var k = 0; k < 5; k++) o.push('<line x1="4" x2="' + (vbW - 4) + '" y1="' + fmt(T + k * SP) + '" y2="' + fmt(T + k * SP) + '" stroke="#8f877b" stroke-width=".8"/>');
+    o.push('<g transform="translate(8,' + fmt(T) + ')"><path d="' + TREBLE_PATH + '" fill="none" stroke="#2b2620" stroke-width="1.7" stroke-linecap="round"/></g>');
+    cols.forEach(function (c, i) {
+      var x = BAND_CL + i * BAND_CW;
+      if (Math.abs(c.start / 4 - Math.round(c.start / 4)) < 1e-6 && i > 0) {
+        o.push('<line x1="' + (x - 1) + '" x2="' + (x - 1) + '" y1="' + fmt(T) + '" y2="' + fmt(T + 4 * SP) + '" stroke="#8f877b" stroke-width=".8"/>');
+      }
+      if (Math.abs(c.start / 4 - Math.round(c.start / 4)) < 1e-6) {
+        o.push('<text x="' + (x + 1) + '" y="9" font-size="8" fill="#9a8f80">' + (Math.round(c.start / 4) + 1) + "</text>");
+      }
+      o.push(chordHeads(c.notes, x + BAND_CW / 2, ly, lpos));
+    });
+    o.push("</svg>");
+    return o.join("");
+  }
   function compareHtml() {
     return ['<h2>Mittelalter und Renaissance im Vergleich</h2>',
       '<p class="muted">Dieselbe Melodie des Superius – einmal so, wie Josquin sie vertont hat, einmal im Stil des frühen Mittelalters' + (state.evalOn ? " (parallele Quinten und Oktaven)" : " (Organum)") + '. Beschreiben Sie Unterschiede im Klang.</p>',
@@ -1054,7 +1132,7 @@
         ? '<div class="seg" id="cmp-pass" style="margin:6px 0">' + PASSAGES.map(function (p, i) { return '<button data-p="' + i + '" class="' + (i === 0 ? "on" : "") + '">' + p.label + "</button>"; }).join("") + "</div>"
         : '<div id="cmp-pass" class="cmp-one">' + PASSAGES[0].label + "</div>",
       '<div class="btn-row"><button class="big-btn" data-cmp="orig">Josquin<small>Renaissance, um 1480</small></button><button class="big-btn" data-cmp="org">Mittelalter-Stil<small>' + (state.evalOn ? "Quinten &amp; Oktaven parallel" : "Organum, um 900") + '</small></button></div>',
-      '<div class="card"><div class="mini-kbd" id="cmp-kbd">' + keyboardSvg([]) + '</div><div class="cmp-live" id="cmp-live">Tippen Sie oben auf eine Version.</div></div>',
+      '<div class="card"><div class="cmp-band" id="cmp-band"></div><div class="mini-kbd" id="cmp-kbd">' + keyboardSvg([]) + '</div><div class="cmp-live" id="cmp-live">Tippen Sie oben auf eine Version.</div></div>',
       state.evalOn ? ["<h3>Warum galt die Terz im Mittelalter als unrein?</h3>",
       '<p class="muted">Im Mittelalter stimmte man nach Pythagoras – reine Quinten, aber dadurch zu große, raue Terzen. In der Renaissance setzten sich reine (kleinere) Terzen durch. Hören Sie sich die große Terz c′–e′ an:</p>',
       '<div class="btn-row"><button class="big-btn" data-t="pyth">pythagoreisch<small>Mittelalter · 81:64</small></button><button class="big-btn" data-t="just">rein<small>Renaissance · 5:4</small></button><button class="big-btn" data-t="equal">heute<small>Klavierstimmung</small></button></div>',
@@ -1063,10 +1141,29 @@
   }
   function initCompare(body) {
     var pass = 0, liveEl = body.querySelector("#cmp-live"), kbdEl = body.querySelector("#cmp-kbd");
+    var bandEl = body.querySelector("#cmp-band"), band = { cols: [], idx: -1 };
+    function drawBand(org) {
+      var p = PASSAGES[pass];
+      band.cols = bandCols(org ? organumNotes(p) : scoreNotes, p, org); band.idx = -1;
+      bandEl.innerHTML = bandSvg(band.cols);
+      bandEl.scrollLeft = 0;
+    }
+    function bandTo(beat) {
+      var i = -1;
+      band.cols.forEach(function (c, j) { if (c.start <= beat + 1e-6) i = j; });
+      if (i === band.idx || i < 0) return;
+      band.idx = i;
+      var hl = bandEl.querySelector("#band-hl");
+      if (hl) { hl.setAttribute("x", BAND_CL + i * BAND_CW + 2); hl.setAttribute("visibility", "visible"); }
+      var x = (BAND_CL + i * BAND_CW) * 1.5;
+      bandEl.scrollTo({ left: Math.max(0, x - bandEl.clientWidth * 0.35), behavior: "smooth" });
+    }
+    drawBand(false);
     body.querySelector("#cmp-pass").addEventListener("click", function (e) {
       var b = e.target.closest("[data-p]"); if (!b) return;
       pass = +b.dataset.p;
       body.querySelectorAll("#cmp-pass button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      drawBand(false);
     });
     function liveFor(notes) {
       kbdEl.innerHTML = keyboardSvg(notes);
@@ -1082,11 +1179,13 @@
         var p = PASSAGES[pass], org = b.dataset.cmp === "org";
         var list = org ? organumNotes(p) : scoreNotes;
         var last = -1;
+        drawBand(org);
         Sound.play({
           notes: list, from: p.from, to: p.to, bpm: state.bpm, loop: false,
           onFrame: function (beat) {
             var q = Math.floor(beat * 2) / 2;
             if (q !== last) { last = q; liveFor(notesAtBeat(list, beat, org)); }
+            bandTo(beat);
           },
           onEnd: function () {
             body.querySelectorAll("[data-cmp]").forEach(function (x) { x.classList.remove("on"); });
@@ -1127,7 +1226,7 @@
       TEACHER ? '<div class="row"><div><b>Auswertung zeigen</b><small>Intervallnamen, Farben nach Konsonanz, Klangband, Dreiklang. Aus = Schüleransicht</small></div>' + sw("sw-eval", state.evalOn) + "</div>" : "",
       "</div>",
       "<h3>So funktioniert’s</h3>",
-      "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm.</p>",
+      "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm. Ein Tipp auf den Bassschlüssel schreibt den Bassus im Violinschlüssel.</p>",
       "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So können Sie die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
       "<p>Die <b>markierten Stellen</b> in den Noten sind die Stationen. Dort finden Sie die Aufgabe, können den Abschnitt in Schleife anhören und sich bei Bedarf einen Tipp holen.</p>",
       "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Bestimmen Sie die Abstände der Stimmen: Tippen Sie auf eine Zeile, dann werden die Tonstufen auf der Klaviatur durchnummeriert. Wählen Sie dann den Namen des Intervalls – die App sagt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
@@ -1147,7 +1246,7 @@
     bind("sw-colors", "colors", applyColors);
     bind("sw-compound", "compound", renderPanel);
     bind("sw-tap", "tapSound");
-    bind("sw-basstreble", "bassTreble", function () { var sl = scrollEl.scrollLeft; renderScore(); scrollEl.scrollLeft = sl; });
+    bind("sw-basstreble", "bassTreble", redrawScoreKeepView);
     bind("sw-eval", "evalOn", function () { fitScore(); renderPanel(); });
     var ra = body.querySelector("#reset-ans");
     if (ra) ra.addEventListener("click", function () {

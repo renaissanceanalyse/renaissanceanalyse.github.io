@@ -346,3 +346,16 @@ body.playing #score-inner svg { touch-action: none; }
 .st-badge.done { color: #fff; background: #2a9356; }
 .ans-map span { white-space: nowrap; }
 .cmp-one { margin: 6px 0 2px; font-weight: 600; font-size: 15px; }
+
+/* Vergleich: Notenband über der Klaviatur */
+.cmp-band { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin: -2px -4px 8px; padding-bottom: 2px; }
+.cmp-band::-webkit-scrollbar { display: none; }
+.cmp-band svg { display: block; }
+
+/* Bassschlüssel umschalten: Schlüssel vorne und blaues Kästchen links */
+.clef-tg { cursor: pointer; }
+#score-labels .lbl-clef { position: absolute; left: 3px; width: 22px; height: 30px; border: 0; border-radius: 6px; padding: 0;
+  display: flex; align-items: center; justify-content: center; transform: translateY(-50%); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#score-labels .lbl-clef::before { content: ""; position: absolute; top: -8px; right: -8px; bottom: -8px; left: -4px; }
+#score-labels.show .lbl-clef { pointer-events: auto; }
+#score-labels .lbl-clef:active { transform: translateY(-50%) scale(.94); }
