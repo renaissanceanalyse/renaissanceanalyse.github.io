@@ -100,8 +100,8 @@
   var TREBLE_PATH = "M9.6 23.2C6.4 24.3 4.2 21.4 6.1 18.8 8 16.3 12.9 16.9 13.1 21.4 13.3 26.4 4.4 28.4 2.2 23 .2 17.4 9.2 11.7 11.1 6.3 12.4 2.4 11.6-3.6 9.7-3.8 7.7-4 6.6.2 7.1 4.2L9.7 33C10.1 36.8 5.6 38 4.6 35";
   /* kleiner weißer Schlüssel für das „B“-Kästchen links (beim Scrollen) */
   function miniClef(c) {
-    if (c === "bass") return '<svg viewBox="-1 -8 21 31" width="17" height="24" aria-hidden="true"><g fill="#fff" stroke="#fff"><circle cx="2.4" cy="0" r="2.6" stroke="none"/><path d="M1 0c0-6 10-8.2 13-2.6 3 6.5-3.8 15.5-13.6 20.4" fill="none" stroke-width="2.2"/><circle cx="17.6" cy="-3.4" r="1.4" stroke="none"/><circle cx="17.6" cy="3.4" r="1.4" stroke="none"/></g></svg>';
-    return '<svg viewBox="0 -6 16 55" width="12" height="27" aria-hidden="true"><path d="' + TREBLE_PATH + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><text x="5" y="48" font-size="10" fill="#fff" font-family="Georgia,serif">8</text></svg>';
+    if (c === "bass") return '<svg viewBox="-1 -8 21 31" width="13" height="18" aria-hidden="true"><g fill="#fff" stroke="#fff"><circle cx="2.4" cy="0" r="2.6" stroke="none"/><path d="M1 0c0-6 10-8.2 13-2.6 3 6.5-3.8 15.5-13.6 20.4" fill="none" stroke-width="2.2"/><circle cx="17.6" cy="-3.4" r="1.4" stroke="none"/><circle cx="17.6" cy="3.4" r="1.4" stroke="none"/></g></svg>';
+    return '<svg viewBox="0 -6 16 55" width="9" height="20" aria-hidden="true"><path d="' + TREBLE_PATH + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><text x="5" y="48" font-size="10" fill="#fff" font-family="Georgia,serif">8</text></svg>';
   }
   /* Noten neu zeichnen, ohne dass die Ansicht verrutscht (die Höhe und damit der Maßstab kann sich ändern) */
   function redrawScoreKeepView() {
@@ -568,7 +568,8 @@
       var black = !!BLACK[mm % 12], cx = keyX[mm], cy = top + (black ? KH * 0.6 - 9 : KH - 18);
       list.forEach(function (n, j) {
         var ox = (j - (list.length - 1) / 2) * 9;
-        s.push('<circle cx="' + (cx + ox) + '" cy="' + cy + '" r="' + (list.length > 1 ? 6 : 7.5) + '" fill="var(--' + VKEYS[n.voice] + ')" stroke="#fff" stroke-width="1.4"/>');
+        var hs = list.length > 1 ? 6 : 7.5;
+        s.push('<rect x="' + (cx + ox - hs) + '" y="' + (cy - hs) + '" width="' + (2 * hs) + '" height="' + (2 * hs) + '" rx="3" fill="var(--' + VKEYS[n.voice] + ')" stroke="#fff" stroke-width="1.4"/>');
         s.push('<text x="' + (cx + ox) + '" y="' + (cy + 3.2) + '" font-size="' + (list.length > 1 ? 8.5 : 10) + '" font-weight="700" text-anchor="middle" fill="#fff">' + VKEYS[n.voice] + "</text>");
       });
       s.push('<text x="' + cx + '" y="' + (top - 4) + '" font-size="13" font-weight="700" text-anchor="middle" fill="var(--' + VKEYS[list[0].voice] + ')" font-family="Georgia,serif">' + (opts.plain ? plainName(list[0].pitch) : Theory.germanName(list[0].pitch)) + "</text>");
@@ -719,7 +720,7 @@
       var st = stations[si], running = state.stPlay === si; // wird beim Stoppen (endUi) zurückgesetzt
       html.push('<div class="st-card"><div class="st-top"><span class="st-num">' + (si + 1) + "</span><b>Station " + (si + 1) + " · " + st.title + "</b></div>" +
         "<p>" + st.task + "</p><div class=\"st-acts\">" +
-        '<button class="pill' + (running ? " on" : "") + '" data-act="stplay" data-st="' + si + '">' + (running ? "■ Stopp" : "▶ Abschnitt anhören") + "</button>" +
+        '<button class="pill' + (running ? " on" : "") + '" data-act="stplay" data-st="' + si + '">' + (running ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stopp' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Abschnitt anhören') + "</button>" +
         (st.tip ? '<button class="pill" data-act="sttip" data-st="' + si + '" aria-expanded="' + !!state.tips[si] + '">' + (state.tips[si] ? "Tipp ausblenden" : "Tipp") + "</button>" : "") +
         (st.compare ? '<button class="pill" data-act="stcmp">Mittelalter-Vergleich</button>' : "") +
         "</div>" + (st.tip && state.tips[si] ? '<p class="st-tip">' + st.tip + "</p>" : ""));

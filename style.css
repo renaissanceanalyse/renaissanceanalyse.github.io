@@ -396,3 +396,69 @@ html { overscroll-behavior: none; }
 /* Ziffern mit fester Breite: Takt/Zählzeit, Fortschritt und Tempo zucken nicht */
 body { font-variant-numeric: tabular-nums; }
 .st-sum .chip + .chip { margin-left: 3px; }
+
+/* ============================================================
+   Gestaltung A „Notenheft“ (Entscheidung 02.12.2026, siehe DESIGN.md)
+   Ein Radius für Knöpfe und Karten, 5 px für kleine Kästchen, Knopfhöhe 44 px,
+   Fließtext 16 px, Überschriften in Buchschrift. Weinrot = Titel und Abspielen,
+   Gelb = ausgewählt, Stimmfarben nur für Stimmen. Kein Lila: Altus gebranntes Orange.
+   ============================================================ */
+:root {
+  --r: 8px; --r-s: 5px; --btn: 44px;
+  --fs-s: 14px; --fs: 16px; --fs-l: 18px; --fs-xl: 22px;
+  --serif: "Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --A: #b85c14;
+  --radius: 8px;
+}
+.title h1, #sheet h2, .st-card .st-top b, .st-item b, .st-done > b, .p-where b { font-family: var(--serif); }
+.title h1 { font-size: 20px; font-weight: 600; letter-spacing: 0; }
+#sheet h2 { font-size: var(--fs-xl); font-weight: 600; }
+.tbtn, .ctl, .voice-toggles .vt, .iv, .card, .lupe, .to-start, #toast, .close-tg, .big-btn,
+.sheet-close, .st-item, .st-card, .st-done, .st-card .st-tip { border-radius: var(--r); }
+#sheet { border-radius: var(--r) var(--r) 0 0; }
+.chip, .st-num, .st-card .st-num, .st-badge, #score-labels span { border-radius: var(--r-s); }
+
+/* Knöpfe: alle 44 px hoch, keine Pillen */
+.pill, .st-acts .pill { height: var(--btn); border-radius: var(--r); padding: 0 14px; font-size: 15px; }
+.st-bar button { height: var(--btn); border-radius: var(--r); }
+.ans button { height: var(--btn); border-radius: var(--r); font-size: 15px; }
+.seg { border-radius: var(--r); }
+.seg button { border-radius: 6px; min-height: 38px; font-size: var(--fs-s); }
+.big-btn { border-width: 1px; }
+
+/* Farbe trägt eine Bedeutung */
+.ctl[aria-pressed="true"] { background: var(--wine); border-color: var(--wine); }
+.ctl[aria-pressed="true"] svg { stroke: #fff; }
+.switch[aria-checked="true"] { background: var(--wine); }
+.close-tg[aria-pressed="true"] { border-color: var(--line); background: #fff; }
+.st-card { background: #fff; border-color: var(--line); }
+.st-card .st-tip { background: var(--paper); border: 1px solid var(--line); font-size: 15px; }
+.ans, .st-card .ans { background: none; border: 0; padding: 0; }
+.ans-fb { color: var(--ink); font-size: 15px; }
+.iv.ok { border-color: var(--line); background: #fff; }
+.iv .name.okn { color: var(--ink); }
+.st-done { border-color: var(--line); }
+.st-done > b { color: var(--ink); font-size: 17px; font-weight: 600; }
+.next-open { color: var(--ink); }
+.st-bar button.done { background: #fff; border-color: var(--line); color: var(--ink); }
+.st-badge.done { background: var(--ink); }
+
+/* Schrift: Fließtext 16 px, Nebentext 14–15 px */
+.st-card .st-top { font-size: 17px; }
+.st-card .st-top b { font-weight: 600; }
+.st-card p, #sheet p { font-size: var(--fs); line-height: 1.5; }
+#sheet .muted { font-size: 15px; }
+.hint { font-size: 15px; }
+.lupe-note { font-size: var(--fs-s); }
+.st-item { align-items: flex-start; }
+.st-item b { font-size: 17px; font-weight: 600; }
+.st-item span { font-size: 15px; }
+.st-item .st-num { width: 30px; height: 30px; }
+.iv-head h3 { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--ink); }
+
+/* Stimm-Kästchen links: alle vier gleich groß */
+#score-labels span { left: 3px; width: 22px; height: 22px; font-size: 12px; }
+#score-labels .lbl-clef { width: 22px; height: 22px; border-radius: var(--r-s); }
+@media (max-width: 360px) { .st-card .ans { gap: 4px; padding: 0; } .st-card .ans button { font-size: 12.5px; } }
+/* mitlaufende Klaviatur: sauberer Abschluss nach unten, überdeckt den Umschalter nicht */
+.kbd-wrap { padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
