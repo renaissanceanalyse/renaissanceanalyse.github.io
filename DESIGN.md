@@ -9,7 +9,7 @@ Ruhig wie Papier und Tinte. Heller Papierton, Weinrot als einzige Akzentfarbe, N
 - Radius: `--r: 8px` für alle Knöpfe, Karten, Fenster. `--r-s: 5px` für kleine Kästchen (Stimm-Chips S A T B, Stationsnummern, Marker auf der Klaviatur). Keine Pillen, keine Kreise.
 - Knopfhöhe: `--btn: 44px`.
 - Schriftgrößen: 14 (Nebentext) · 16 (Fließtext) · 18 · 22 (Fenstertitel).
-- Schrift: Überschriften in Buchschrift `--serif` (Iowan Old Style, Charter, Palatino, Georgia). Text in der Systemschrift. Noten-Text (Silben, Tonnamen) in Georgia.
+- Schrift: Überschriften in **Source Serif 4** (Halbfett 600), lokal in `fonts/` (SIL Open Font License, `fonts/OFL-Source-Serif-4.txt`), gewählt am 02.12.2026. Text in der Systemschrift. Noten-Text (Silben, Tonnamen) in Georgia.
 - Ziffern mit fester Breite (`tabular-nums`).
 
 ## Farben und ihre Bedeutung
@@ -22,5 +22,3 @@ Ruhig wie Papier und Tinte. Heller Papierton, Weinrot als einzige Akzentfarbe, N
 - Linien-Icons wie in der Transportleiste, keine Emojis, keine Textzeichen wie ▶ ■ als Icon.
 - Im Text heißen die Pfeilknöpfe „Pfeile ‹ ›“, der Abspielknopf „Abspielknopf“.
 
-## Offen
-- Eigene Schriftdatei (lokal eingebunden) statt Systemschrift: braucht einen einmaligen Download, erst nach Zustimmung.

@@ -1,3 +1,9 @@
+/* Überschriften-Schrift: Source Serif 4 (Adobe, SIL Open Font License, siehe fonts/OFL-Source-Serif-4.txt),
+   lokal mitgeliefert, damit nichts von fremden Servern geladen wird */
+@font-face {
+  font-family: "Source Serif 4"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("fonts/source-serif-4-600-latin.woff2") format("woff2");
+}
 :root {
   --wine: #6e1d3a;
   --wine-2: #8b2a4c;
@@ -406,7 +412,7 @@ body { font-variant-numeric: tabular-nums; }
 :root {
   --r: 8px; --r-s: 5px; --btn: 44px;
   --fs-s: 14px; --fs: 16px; --fs-l: 18px; --fs-xl: 22px;
-  --serif: "Iowan Old Style", "Charter", "Palatino Linotype", Palatino, Georgia, serif;
+  --serif: "Source Serif 4", "Iowan Old Style", "Charter", Georgia, serif;
   --A: #b85c14;
   --radius: 8px;
 }
