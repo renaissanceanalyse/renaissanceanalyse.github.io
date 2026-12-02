@@ -13,7 +13,8 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; }
-html { touch-action: manipulation; -ms-touch-action: manipulation; }
+html { touch-action: pan-x pan-y; } /* kein Zwei-Finger-Zoom */
+button, [role="button"], a { touch-action: manipulation; }
 body, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -391,3 +392,6 @@ html { overscroll-behavior: none; }
 .st-bar button.done { background: #f2faf4; border-color: #8fc9a3; color: #1f7a45; }
 .st-bar button:active { transform: scale(.95); }
 @media (max-width: 360px) { .st-card .ans { gap: 4px; padding: 6px; } .st-card .ans button { font-size: 12px; padding: 0 1px; } }
+
+/* Ziffern mit fester Breite: Takt/Zählzeit, Fortschritt und Tempo zucken nicht */
+body { font-variant-numeric: tabular-nums; }

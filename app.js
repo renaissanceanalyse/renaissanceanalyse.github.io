@@ -5,7 +5,9 @@
   var VOICES = SC.voices;
   var VKEYS = ["S", "A", "T", "B"];
   var params = new URLSearchParams(location.search);
-  var TEACHER = params.has("lehrer") || params.has("auswertung") || /lehrer/i.test(location.hash);
+  /* Lehrer-Modus ist abgeschaltet (wird nicht mehr gebraucht; sonst könnten Schüler per ?lehrer die Lösungen sehen).
+     Wieder einschalten: params.has("lehrer") statt false. */
+  var TEACHER = false;
 
   /* ---------------- Zustand ---------------- */
   var saved = {};
@@ -349,6 +351,7 @@
     cancelLater();
     state.sel = Math.max(0, Math.min(slices.length - 1, i));
     state.countKey = null; state.fb = null;
+    try { sessionStorage.setItem("am-pos", JSON.stringify({ sel: state.sel, close: state.close })); } catch (e) {}
     updateSelection(opts.scroll !== false);
     renderPanel();
     if (opts.sound) playChord(slices[state.sel].notes, 1.5);
@@ -1312,6 +1315,28 @@
   document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
   // Doppeltipp-Zoom verhindert touch-action: manipulation (CSS), so bleiben schnelle Doppeltipps auf ◀ ▶ möglich
   document.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive: false });
+  // Mac: Strg/⌘ + Mausrad bzw. Trackpad-Zoom und ⌘ +/−/0 zoomen nicht
+  window.addEventListener("wheel", function (e) { if (e.ctrlKey || e.metaKey) e.preventDefault(); }, { passive: false });
+  window.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && ["+", "-", "=", "0"].indexOf(e.key) >= 0) e.preventDefault();
+  });
+  // ist die Seite trotzdem vergrößert (z. B. Bedienungshilfen), zurücksetzen
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () {
+    if ((window.visualViewport.scale || 1) <= 1.01) return;
+    var meta = document.querySelector('meta[name="viewport"]'), c = meta.content;
+    meta.content = "width=device-width, initial-scale=1, maximum-scale=1";
+    requestAnimationFrame(function () { meta.content = c; });
+  });
+  // langes Halten / Rechtsklick öffnet kein Browsermenü
+  window.addEventListener("contextmenu", function (e) {
+    if (!(e.target.closest && e.target.closest("input, textarea, [contenteditable='true'], .markierbar"))) e.preventDefault();
+  });
+  // nach Klick mit Maus oder Finger keinen Fokusrahmen stehen lassen (Tastatur-Fokus bleibt)
+  window.addEventListener("click", function (e) {
+    if (e.detail === 0) return;
+    var el = e.target.closest && e.target.closest("button, a[href], [role='button'], [role='tab']");
+    if (el) setTimeout(function () { if (document.activeElement === el) el.blur(); });
+  });
 
   /* ---------------- Sichtbare Höhe (ältere iPhones kennen kein dvh) ---------------- */
   function setAppHeight() { document.documentElement.style.setProperty("--app-h", window.innerHeight + "px"); }
@@ -1337,6 +1362,14 @@
   applyColors();
   initControls();
   renderScore();
-  select(0, { scroll: false });
+  // nach Neuladen an derselben Stelle weitermachen
+  var pos = null;
+  try { pos = JSON.parse(sessionStorage.getItem("am-pos") || "null"); } catch (e) {}
+  if (pos && pos.sel > 0 && pos.sel < slices.length) {
+    state.close = !!pos.close;
+    select(pos.sel, { scroll: false });
+    var ps = slices[state.sel];
+    ensureVisible(tx(ps.start) - 8, tx(ps.end) - 8, true);
+  } else select(0, { scroll: false });
   if (TEACHER) toast("Lehrkraft-Modus: Auswertung ist sichtbar");
 })();
