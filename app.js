@@ -72,8 +72,13 @@
   /* Textzeile unter dem System: tiefer, wenn Noten weit unter die Linien reichen */
   function lyricOff(v) {
     var minPos = 0;
-    VOICES[v].events.forEach(function (e) { if (!e.rest) minPos = Math.min(minPos, staffPos(v, e.pitch)); });
-    return Math.max(4 * SP + 13, (8 - minPos) * SP / 2 + 11);
+    VOICES[v].events.forEach(function (e) {
+      if (e.rest) return;
+      var p = staffPos(v, e.pitch);
+      minPos = Math.min(minPos, p);
+      if (e.dur < 4 && p >= 4) minPos = Math.min(minPos, p - 6.8); // Hals nach unten
+    });
+    return Math.max(4 * SP + 15, (8 - minPos) * SP / 2 + 12);
   }
   var scale = 1;
 
@@ -114,7 +119,7 @@
     var top = staffTop(v), c = clefOf(v);
     if (c === "bass") {
       var yF = top + SP; // F-Linie
-      return '<g transform="translate(' + (X0 + 9) + ',0)" fill="#2b2620" stroke="#2b2620">' +
+      return '<g transform="translate(' + (X0 + 6) + ',0)" fill="#2b2620" stroke="#2b2620">' +
         '<circle cx="2.4" cy="' + yF + '" r="2.6" stroke="none"/>' +
         '<path d="M1 ' + yF + 'c0-6 10-8.2 13-2.6 3 6.5-3.8 15.5-13.6 20.4" fill="none" stroke-width="2"/>' +
         '<circle cx="17.6" cy="' + (yF - 3.4) + '" r="1.3" stroke="none"/><circle cx="17.6" cy="' + (yF + 3.4) + '" r="1.3" stroke="none"/></g>';
@@ -135,7 +140,8 @@
       out.push('<rect class="stband" x="' + x0 + '" y="' + (HEADER - 7) + '" width="' + (x1 - x0) + '" height="' + (4 * GAP + 9) + '" rx="5"/>');
       out.push('<text class="stlab" x="' + (barX(st.m1 - 1) + (st.m1 >= 10 ? 17 : 12)) + '" y="' + (HEADER + 4) + '">Station ' + (i + 1) + "</text>");
     });
-    out.push('<rect id="sel" x="0" y="' + (HEADER + 2) + '" width="0" height="' + (4 * GAP) + '" rx="4"/>');
+    var selTop = staffTop(0) - 12, selBot = staffTop(3) + lyricOff(3) + 6;
+    out.push('<rect id="sel" x="0" y="' + selTop + '" width="0" height="' + (selBot - selTop) + '" rx="4"/>');
 
     // Taktzahlen + Übersetzungen
     for (var m = 0; m < SC.measures; m++) {
@@ -545,7 +551,7 @@
       var on = byMidi[k.m];
       var inCount = countNums[k.m] != null;
       s.push('<rect x="' + k.x + '" y="' + top + '" width="' + KW + '" height="' + KH + '" rx="2.5" fill="' + (inCount ? "#fff3cf" : "#fff") + '" stroke="#9c9386" stroke-width=".9"/>');
-      if (k.m % 12 === 0) s.push('<text x="' + (k.x + KW / 2) + '" y="' + (top + KH - 4) + '" font-size="7.5" text-anchor="middle" fill="#a59c8f">' + Theory.germanName(pitchFromMidiDia(k.m, Math.floor(k.m / 12 - 1) * 7)) + "</text>");
+      if (k.m % 12 === 0) s.push('<text x="' + (k.x + KW / 2) + '" y="' + (top + KH - 4) + '" font-size="9.5" text-anchor="middle" fill="#6f675c">' + Theory.germanName(pitchFromMidiDia(k.m, Math.floor(k.m / 12 - 1) * 7)) + "</text>");
     });
     blacks.forEach(function (k) {
       var inCount = countNums[k.m] != null;
@@ -563,9 +569,9 @@
       list.forEach(function (n, j) {
         var ox = (j - (list.length - 1) / 2) * 9;
         s.push('<circle cx="' + (cx + ox) + '" cy="' + cy + '" r="' + (list.length > 1 ? 6 : 7.5) + '" fill="var(--' + VKEYS[n.voice] + ')" stroke="#fff" stroke-width="1.4"/>');
-        s.push('<text x="' + (cx + ox) + '" y="' + (cy + 3.2) + '" font-size="' + (list.length > 1 ? 7.5 : 9) + '" font-weight="700" text-anchor="middle" fill="#fff">' + VKEYS[n.voice] + "</text>");
+        s.push('<text x="' + (cx + ox) + '" y="' + (cy + 3.2) + '" font-size="' + (list.length > 1 ? 8.5 : 10) + '" font-weight="700" text-anchor="middle" fill="#fff">' + VKEYS[n.voice] + "</text>");
       });
-      s.push('<text x="' + cx + '" y="' + (top - 5) + '" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--' + VKEYS[list[0].voice] + ')" font-family="Georgia,serif">' + (opts.plain ? plainName(list[0].pitch) : Theory.germanName(list[0].pitch)) + "</text>");
+      s.push('<text x="' + cx + '" y="' + (top - 4) + '" font-size="13" font-weight="700" text-anchor="middle" fill="var(--' + VKEYS[list[0].voice] + ')" font-family="Georgia,serif">' + (opts.plain ? plainName(list[0].pitch) : Theory.germanName(list[0].pitch)) + "</text>");
     });
     s.push("</svg>");
     return s.join("");
@@ -663,7 +669,7 @@
       var cx = CL + i * CW + CW / 2;
       var g = ['<g class="lcol" data-slice="' + c.index + '"><rect x="' + (cx - CW / 2) + '" y="0" width="' + CW + '" height="' + fmt(vbH) + '" fill="transparent"/>'];
       g.push(chordHeads(closeOf(c), cx, ly, lpos));
-      g.push('<text x="' + cx + '" y="' + fmt(vbH - 6) + '" font-size="8" text-anchor="middle" fill="#9a8f80">' + zzText(c.start) + "</text></g>");
+      g.push('<text x="' + cx + '" y="' + fmt(vbH - 6) + '" font-size="9.5" text-anchor="middle" fill="#6f675c">' + zzText(c.start) + "</text></g>");
       o.push(g.join(""));
     });
     o.push("</svg>");
@@ -1170,7 +1176,7 @@
         o.push('<line x1="' + (x - 1) + '" x2="' + (x - 1) + '" y1="' + fmt(T) + '" y2="' + fmt(T + 4 * SP) + '" stroke="#8f877b" stroke-width=".8"/>');
       }
       if (Math.abs(c.start / 4 - Math.round(c.start / 4)) < 1e-6) {
-        o.push('<text x="' + (x + 1) + '" y="9" font-size="8" fill="#9a8f80">' + (Math.round(c.start / 4) + 1) + "</text>");
+        o.push('<text x="' + (x + 1) + '" y="10" font-size="9.5" fill="#6f675c">' + (Math.round(c.start / 4) + 1) + "</text>");
       }
       o.push(chordHeads(c.notes, x + BAND_CW / 2, ly, lpos));
     });
