@@ -462,3 +462,14 @@ body { font-variant-numeric: tabular-nums; }
 @media (max-width: 360px) { .st-card .ans { gap: 4px; padding: 0; } .st-card .ans button { font-size: 12.5px; } }
 /* mitlaufende Klaviatur: sauberer Abschluss nach unten, überdeckt den Umschalter nicht */
 .kbd-wrap { padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+
+/* „Anfang“: kleines weinrotes Kästchen links oben, bündig über S A T B, verdeckt keine Übersetzung */
+.to-start, .to-start.show { top: 4px; left: 3px; width: 22px; height: 22px; padding: 0; gap: 0; justify-content: center;
+  background: var(--wine); border: 0; color: #fff; box-shadow: none; border-radius: var(--r-s); }
+.to-start span { display: none; }
+.to-start svg { width: 14px; height: 14px; }
+.to-start::before { top: -10px; right: -12px; bottom: -8px; left: -6px; }
+/* Tastatur-Fokus sichtbar, Mausklick ohne Rahmen */
+:focus-visible { outline: 2.5px solid var(--wine); outline-offset: 2px; }
+.iv:focus-visible { outline-offset: -2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

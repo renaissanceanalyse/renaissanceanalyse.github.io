@@ -422,7 +422,7 @@
   function ansBlock(s, r, i) {
     var key = ansKey(s, r.lo.voice, r.hi.voice), at = state.att[key], fb = state.fb && state.fb.key === key ? state.fb : null;
     var wait = Date.now() < state.lockUntil;
-    return '<div class="ans' + (wait ? " wait" : "") + '" role="group" aria-label="Intervall wählen">' + ANS.map(function (a2, k) {
+    return '<div class="ans' + (wait ? " wait" : "") + '" role="group" aria-label="Intervall wählen" tabindex="-1">' + ANS.map(function (a2, k) {
       var tried = at && at.tried[k];
       return '<button data-act="ans" data-row="' + i + '" data-a="' + k + '"' + (tried ? ' class="no" aria-label="' + a2 + ', falsch"' : "") + (tried || wait ? " disabled" : "") + ">" + a2 + "</button>";
     }).join("") +
@@ -449,11 +449,13 @@
     var at = state.att[key] || (state.att[key] = { tried: {}, n: 0 });
     if (k === want) {
       solved[key] = 1; saveSolved(); state.fb = null;
+      announce("Richtig: " + ANS[want] + ".");
       var si = stationAt(s.start), pg = si >= 0 ? stationProgress(si) : null;
       state.countKey = firstOpenRow(s);
       renderPanel();
       if (pg && pg.done >= pg.total) {
         toast("Station " + (si + 1) + " geschafft ✓");
+        announce("Station " + (si + 1) + " geschafft. Alle Abstände sind bestimmt.");
         var card = document.querySelector(".st-card");
         if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
       } else if (state.countKey != null) { rowTones(viewRows(s)[state.countKey]); showAns(); }
@@ -463,6 +465,7 @@
       var txt = "Noch nicht. Hören Sie noch einmal hin und zählen Sie neu ab: Der untere Ton ist 1, dann jede markierte Taste bis zum oberen Ton.";
       if (at.n >= 2) txt += '<span class="ans-map">' + ANS.map(function (x, j) { return "<span>" + (j + 1) + " " + x + "</span>"; }).join(" · ") + "</span>";
       state.fb = { key: key, text: txt };
+      announce("Noch nicht richtig. Die beiden Töne erklingen noch einmal.");
       // kurz sperren und die beiden Töne noch einmal vorspielen (kein Durchklicken)
       state.lockUntil = Date.now() + 1700;
       var selNow = state.sel;
@@ -718,7 +721,7 @@
     }
     if (si >= 0) {
       var st = stations[si], running = state.stPlay === si; // wird beim Stoppen (endUi) zurückgesetzt
-      html.push('<div class="st-card"><div class="st-top"><span class="st-num">' + (si + 1) + "</span><b>Station " + (si + 1) + " · " + st.title + "</b></div>" +
+      html.push('<div class="st-card" tabindex="-1"><div class="st-top"><span class="st-num">' + (si + 1) + "</span><b>Station " + (si + 1) + " · " + st.title + "</b></div>" +
         "<p>" + st.task + "</p><div class=\"st-acts\">" +
         '<button class="pill' + (running ? " on" : "") + '" data-act="stplay" data-st="' + si + '">' + (running ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stopp' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Abschnitt anhören') + "</button>" +
         (st.tip ? '<button class="pill" data-act="sttip" data-st="' + si + '" aria-expanded="' + !!state.tips[si] + '">' + (state.tips[si] ? "Tipp ausblenden" : "Tipp") + "</button>" : "") +
@@ -781,7 +784,7 @@
             (state.evalOn ? '<span class="badge ' + r.iv.cls + '">' + Theory.CLS_LABEL[r.iv.cls] + "</span>" : "") + "</div>"
           : ok ? '<div class="name okn">✓ ' + ANS[ansOf(r.iv)] + (r.iv.tritone ? "<small>Tritonus</small>" : nm.sub ? "<small>" + nm.sub + "</small>" : "") + "</div>"
           : '<div class="name hidden">' + (state.countKey === i ? "Intervall bestimmen" : "? bestimmen") + "</div>";
-        html.push('<div class="iv c-' + r.iv.cls + (state.countKey === i ? " sel" : "") + (ok ? " ok" : "") + '" data-row="' + i + '">' +
+        html.push('<div class="iv c-' + r.iv.cls + (state.countKey === i ? " sel" : "") + (ok ? " ok" : "") + '" data-row="' + i + '" role="button" tabindex="0" aria-pressed="' + (state.countKey === i) + '">' +
           '<div class="who"><span class="chip" style="background:var(--' + VKEYS[r.lo.voice] + ')">' + VKEYS[r.lo.voice] + '</span><span class="chip" style="background:var(--' + VKEYS[r.hi.voice] + ')">' + VKEYS[r.hi.voice] + "</span></div>" +
           '<div class="notes"><span class="nn">' + nn(r.lo.pitch) + "</span> → <span class=\"nn\">" + nn(r.hi.pitch) + "</span></div>" +
           name + "</div>");
@@ -798,9 +801,29 @@
         html.push('<div class="legend"><span><i style="background:var(--perf)"></i>vollkommen (Prime, Oktave, Quinte)</span><span><i style="background:var(--imperf)"></i>unvollkommen (Terz, Sexte)</span><span><i style="background:var(--diss)"></i>Dissonanz (Sekunde, Septime, Tritonus, Quarte zum Bass)</span></div>');
       }
     }
+    // Tastatur-Fokus merken (gleiche Schaltfläche nach dem Neuzeichnen wieder fokussieren)
+    var ae = document.activeElement, fk = null, inAns = false;
+    if (ae && el.contains(ae)) {
+      fk = ["data-act", "data-a", "data-row", "data-view", "data-go", "data-st"].map(function (n) { return ae.getAttribute(n); });
+      inAns = !!(ae.closest && ae.closest(".ans"));
+    }
     el.innerHTML = html.join("");
+    if (fk) {
+      var same = function (b) { return ["data-act", "data-a", "data-row", "data-view", "data-go", "data-st"].every(function (n, j) { return b.getAttribute(n) === fk[j]; }); };
+      var cand = fk.some(function (v) { return v != null; }) ? [].slice.call(el.querySelectorAll("button, [tabindex]")).filter(same)[0] : null;
+      if (inAns && (!cand || cand.disabled)) {
+        // Antwortknöpfe: sonst erster freier Knopf, während der Sperre das Antwortfeld, danach „Nächster Klang“
+        cand = el.querySelector(".ans button:not([disabled])") || el.querySelector(".ans") ||
+          el.querySelector('[data-act="nextopen"]') || el.querySelector(".st-card");
+      }
+      if (cand && !cand.disabled) cand.focus({ preventScroll: true });
+    }
   }
 
+  // Enter oder Leertaste auf einer Abstandszeile wie ein Tipp
+  document.getElementById("panel").addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".iv[data-row]")) { e.preventDefault(); e.target.click(); }
+  });
   document.getElementById("panel").addEventListener("click", function (e) {
     var col = e.target.closest(".lcol");
     if (col) { if (Sound.isPlaying()) stopPlayback(); select(+col.dataset.slice, { sound: state.tapSound }); return; }
@@ -1021,7 +1044,8 @@
     document.querySelector(".sheet-close").addEventListener("click", closeSheet);
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") closeSheet();
-      if (document.getElementById("sheet").hidden) {
+      var onControl = e.target.closest && e.target.closest("button, input, select, textarea, [role='button'], [role='switch'], [tabindex]");
+      if (document.getElementById("sheet").hidden && !onControl) {
         if (e.key === "ArrowRight") step(1);
         if (e.key === "ArrowLeft") step(-1);
         if (e.key === "Home") toStart();
@@ -1042,14 +1066,21 @@
     else if (kind === "compare") { body.innerHTML = compareHtml(); sheetCleanup = initCompare(body); }
     else if (kind === "stats") body.innerHTML = statsHtml();
     else if (kind === "settings") { body.innerHTML = settingsHtml(); initSettings(body); }
+    var h2 = body.querySelector("h2"); if (h2) h2.id = "sheet-title";
+    sheetOpener = document.activeElement;
     document.getElementById("sheet").hidden = false;
     document.getElementById("sheet-backdrop").hidden = false;
     document.getElementById("sheet").scrollTop = 0;
+    var cl = document.querySelector(".sheet-close"); if (cl) cl.focus({ preventScroll: true });
   }
+  var sheetOpener = null;
   function closeSheet() {
     if (sheetCleanup) { sheetCleanup(); sheetCleanup = null; }
+    var wasOpen = !document.getElementById("sheet").hidden;
     document.getElementById("sheet").hidden = true;
     document.getElementById("sheet-backdrop").hidden = true;
+    if (wasOpen && sheetOpener && document.body.contains(sheetOpener)) sheetOpener.focus({ preventScroll: true });
+    sheetOpener = null;
   }
 
   function stationsHtml() {
@@ -1272,15 +1303,15 @@
   }
 
   function settingsHtml() {
-    function sw(id, on) { return '<button class="switch" role="switch" id="' + id + '" aria-checked="' + on + '"></button>'; }
+    function sw(id, on, label) { return '<button class="switch" role="switch" id="' + id + '" aria-checked="' + on + '" aria-label="' + (label || "") + '"></button>'; }
     return ["<h2>Einstellungen &amp; Hilfe</h2>",
       '<div class="card">',
       '<div class="row"><div>Tempo<small id="bpm-l">♩ = ' + state.bpm + "</small></div></div>",
-      '<input type="range" id="bpm" min="50" max="180" step="2" value="' + state.bpm + '">',
-      '<div class="row"><div>Stimmen farbig<small>Jede Stimme in eigener Farbe</small></div>' + sw("sw-colors", state.colors) + "</div>",
-      TEACHER ? '<div class="row"><div>Weite Intervalle als Dezime usw.<small>Aus = „Terz + 1 Oktave“</small></div>' + sw("sw-compound", state.compound) + "</div>" : "",
-      '<div class="row"><div>Bassus im Violinschlüssel<small>Violinschlüssel mit 8 statt Bassschlüssel</small></div>' + sw("sw-basstreble", state.bassTreble) + "</div>",
-      '<div class="row"><div>Klang beim Antippen abspielen</div>' + sw("sw-tap", state.tapSound) + "</div>",
+      '<input type="range" id="bpm" aria-label="Tempo" min="50" max="180" step="2" value="' + state.bpm + '">',
+      '<div class="row"><div>Stimmen farbig<small>Jede Stimme in eigener Farbe</small></div>' + sw("sw-colors", state.colors, "Stimmen farbig") + "</div>",
+      TEACHER ? '<div class="row"><div>Weite Intervalle als Dezime usw.<small>Aus = „Terz + 1 Oktave“</small></div>' + sw("sw-compound", state.compound, "Weite Intervalle als Dezime") + "</div>" : "",
+      '<div class="row"><div>Bassus im Violinschlüssel<small>Violinschlüssel mit 8 statt Bassschlüssel</small></div>' + sw("sw-basstreble", state.bassTreble, "Bassus im Violinschlüssel") + "</div>",
+      '<div class="row"><div>Klang beim Antippen abspielen</div>' + sw("sw-tap", state.tapSound, "Klang beim Antippen abspielen") + "</div>",
       '<div class="row"><div>Meine Ergebnisse<small>Bestimmte Abstände auf diesem Gerät löschen</small></div><button class="pill" id="reset-ans">Zurücksetzen</button></div>',
       TEACHER ? '<div class="row"><div><b>Auswertung zeigen</b><small>Intervallnamen, Farben nach Konsonanz, Klangband, Dreiklang. Aus = Schüleransicht</small></div>' + sw("sw-eval", state.evalOn) + "</div>" : "",
       "</div>",
@@ -1355,6 +1386,12 @@
   function goneAway() { if (Sound.isPlaying()) stopPlayback(); Sound.suspendAll(); }
   document.addEventListener("visibilitychange", function () { if (document.hidden) goneAway(); });
   window.addEventListener("pagehide", goneAway);
+
+  /* Kurze Ansage für Screenreader (VoiceOver), ohne dass das ganze Feld vorgelesen wird */
+  function announce(msg) {
+    var el = document.getElementById("sr-live"); if (!el) return;
+    el.textContent = ""; setTimeout(function () { el.textContent = msg; }, 60);
+  }
 
   /* ---------------- Toast ---------------- */
   var toastT;

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 <div id="app">
@@ -42,7 +42,7 @@
       <div id="score-wrap">
         <div id="score-scroll"><div id="score-inner"></div></div>
         <div id="score-labels" aria-hidden="true"></div>
-        <button id="btn-start" class="to-start" aria-label="Zurück zum Anfang (Takt 1)" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-8 7 8 7"/></svg><span>Anfang</span></button>
+        <button id="btn-start" class="to-start" aria-label="Zurück zum Anfang (Takt 1)" title="Zum Anfang" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-8 7 8 7"/></svg><span>Anfang</span></button>
       </div>
       <div class="transport">
         <button id="btn-prev" class="ctl" aria-label="Vorheriger Klang"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -53,22 +53,23 @@
       </div>
     </section>
 
-    <section class="panel" id="panel" aria-live="polite"></section>
+    <section class="panel" id="panel" aria-label="Analyse des gewählten Klangs"></section>
   </main>
 </div>
 
 <div id="sheet-backdrop" hidden></div>
-<div id="sheet" role="dialog" aria-modal="true" hidden>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
   <div class="sheet-grip"></div>
   <button class="sheet-close" aria-label="Schließen">×</button>
   <div id="sheet-body"></div>
 </div>
 <div id="toast" role="status" hidden></div>
+<div id="sr-live" class="sr-only" aria-live="polite"></div>
 
-<script src="data.js?v=30"></script>
-<script src="theory.js?v=30"></script>
-<script src="audio.js?v=30"></script>
-<script src="app.js?v=30"></script>
+<script src="data.js?v=31"></script>
+<script src="theory.js?v=31"></script>
+<script src="audio.js?v=31"></script>
+<script src="app.js?v=31"></script>
 <script>
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(function () {});
