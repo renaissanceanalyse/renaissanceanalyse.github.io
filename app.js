@@ -393,12 +393,12 @@
     if (req.every(function (x) { return pairsOf(x) === pairsOf(req[0]); })) {
       // immer dieselben Stimmen: pro Stimmpaar eine Zeile
       req[0].analysis.toBass.forEach(function (r0, j) {
-        lines.push(chipOf(r0.lo.voice) + "–" + chipOf(r0.hi.voice) + " " + req.map(function (x) { return ANS[ansOf(x.analysis.toBass[j].iv)]; }).join(" · "));
+        lines.push(chipOf(r0.lo.voice) + chipOf(r0.hi.voice) + " " + req.map(function (x) { return ANS[ansOf(x.analysis.toBass[j].iv)]; }).join(" · "));
       });
     } else {
       req.forEach(function (x) {
-        lines.push("T. " + (Math.floor(x.start / 4 + 1e-9) + 1) + ": " + x.analysis.toBass.map(function (r) {
-          return chipOf(r.lo.voice) + "–" + chipOf(r.hi.voice) + " " + ANS[ansOf(r.iv)];
+        lines.push("Takt " + (Math.floor(x.start / 4 + 1e-9) + 1) + ": " + x.analysis.toBass.map(function (r) {
+          return chipOf(r.lo.voice) + chipOf(r.hi.voice) + " " + ANS[ansOf(r.iv)];
         }).join(" · "));
       });
     }
@@ -714,7 +714,7 @@
       html.push('<div class="st-card"><div class="st-top"><span class="st-num">' + (si + 1) + "</span><b>Station " + (si + 1) + " · " + st.title + "</b></div>" +
         "<p>" + st.task + "</p><div class=\"st-acts\">" +
         '<button class="pill' + (running ? " on" : "") + '" data-act="stplay" data-st="' + si + '">' + (running ? "■ Stopp" : "▶ Abschnitt anhören") + "</button>" +
-        (st.tip ? '<button class="pill" data-act="sttip" data-st="' + si + '" aria-expanded="' + !!state.tips[si] + '">' + (state.tips[si] ? "Tipp ausblenden" : "💡 Tipp") + "</button>" : "") +
+        (st.tip ? '<button class="pill" data-act="sttip" data-st="' + si + '" aria-expanded="' + !!state.tips[si] + '">' + (state.tips[si] ? "Tipp ausblenden" : "Tipp") + "</button>" : "") +
         (st.compare ? '<button class="pill" data-act="stcmp">Mittelalter-Vergleich</button>' : "") +
         "</div>" + (st.tip && state.tips[si] ? '<p class="st-tip">' + st.tip + "</p>" : ""));
       if (!state.evalOn) {
@@ -734,7 +734,7 @@
             } else {
               state.countKey = ai; askHere = true; // Klaviatur markiert die Tasten dieses Abstands
               var rq = vr[ai];
-              html.push('<div class="st-ask"><div class="st-ask-h"><span>Abstand bestimmen:</span><span class="who">' + chipOf(rq.lo.voice) + "–" + chipOf(rq.hi.voice) + "</span>" +
+              html.push('<div class="st-ask"><div class="st-ask-h"><span>Abstand bestimmen:</span><span class="who">' + chipOf(rq.lo.voice) + chipOf(rq.hi.voice) + "</span>" +
                 '<span>von <span class="nn">' + nn(rq.lo.pitch) + '</span> aufwärts bis <span class="nn">' + nn(rq.hi.pitch) + "</span></span></div>" +
                 '<div class="kbd-in">' + keyboardSvg(viewNotes(s), { count: { lo: rq.lo.pitch, hi: rq.hi.pitch }, plain: state.close, numbers: state.evalOn }) + "</div>" +
                 ansBlock(s, rq, ai) + "</div>");
@@ -755,13 +755,13 @@
       html.push('<div class="lupe">' + lupeSvg(s) + "</div>");
       var moved = closeOf(s).filter(function (n) { return n.shift; });
       html.push('<p class="lupe-note">' + (moved.length
-        ? moved.map(function (n) { return '<span class="chip" style="background:var(--' + VKEYS[n.voice] + ')">' + VKEYS[n.voice] + "</span>"; }).join("") + (moved.length === 1 ? " liegt eigentlich höher und ist" : " liegen eigentlich höher und sind") + " um Oktaven an den tiefsten Ton herangerückt. Der Abstand zum tiefsten Ton bleibt derselbe – nur ohne die Oktave dazwischen."
+        ? moved.map(function (n) { return '<span class="chip" style="background:var(--' + VKEYS[n.voice] + ')">' + VKEYS[n.voice] + "</span>"; }).join("") + (moved.length === 1 ? " liegt eigentlich höher und ist" : " liegen eigentlich höher und sind") + " um Oktaven an den tiefsten Ton herangerückt. Der Abstand zum tiefsten Ton bleibt derselbe, nur ohne die Oktave dazwischen."
         : "Hier liegen schon alle Stimmen innerhalb einer Oktave.") + "</p>");
     }
     if (!askHere) html.push('<div class="kbd-wrap">' + keyboardSvg(viewNotes(s), { count: count, plain: state.close, numbers: state.evalOn }) + "</div>");
 
     if (s.notes.length < 2) {
-      html.push('<p class="hint">' + (s.notes.length === 0 ? "Hier ist überall Pause." : "Hier singt nur eine Stimme. Gehen Sie mit ◀ ▶ weiter oder tippen Sie in den Noten auf eine Stelle, an der mehrere Stimmen gleichzeitig klingen.") + "</p>");
+      html.push('<p class="hint">' + (s.notes.length === 0 ? "Hier ist überall Pause." : "Hier singt nur eine Stimme. Gehen Sie mit den Pfeilen ‹ › weiter oder tippen Sie in den Noten auf eine Stelle, an der mehrere Stimmen gleichzeitig klingen.") + "</p>");
     } else {
       html.push('<div class="iv-head"><h3>Abstände</h3><div class="seg" role="tablist">' +
         '<button data-view="bass" class="' + (state.view === "bass" ? "on" : "") + '">zum tiefsten Ton</button>' +
@@ -775,7 +775,7 @@
           : ok ? '<div class="name okn">✓ ' + ANS[ansOf(r.iv)] + (r.iv.tritone ? "<small>Tritonus</small>" : nm.sub ? "<small>" + nm.sub + "</small>" : "") + "</div>"
           : '<div class="name hidden">' + (state.countKey === i ? "Intervall bestimmen" : "? bestimmen") + "</div>";
         html.push('<div class="iv c-' + r.iv.cls + (state.countKey === i ? " sel" : "") + (ok ? " ok" : "") + '" data-row="' + i + '">' +
-          '<div class="who"><span class="chip" style="background:var(--' + VKEYS[r.lo.voice] + ')">' + VKEYS[r.lo.voice] + '</span>–<span class="chip" style="background:var(--' + VKEYS[r.hi.voice] + ')">' + VKEYS[r.hi.voice] + "</span></div>" +
+          '<div class="who"><span class="chip" style="background:var(--' + VKEYS[r.lo.voice] + ')">' + VKEYS[r.lo.voice] + '</span><span class="chip" style="background:var(--' + VKEYS[r.hi.voice] + ')">' + VKEYS[r.hi.voice] + "</span></div>" +
           '<div class="notes"><span class="nn">' + nn(r.lo.pitch) + "</span> → <span class=\"nn\">" + nn(r.hi.pitch) + "</span></div>" +
           name + "</div>");
         if (!state.evalOn && !ok && state.countKey === i && !askHere) html.push(ansBlock(s, r, i));
@@ -852,10 +852,10 @@
     if (ios && !iosHinted) {
       iosHinted = true;
       var seen = false; try { seen = localStorage.getItem("am-ios-hint") === "1"; localStorage.setItem("am-ios-hint", "1"); } catch (e) {}
-      if (!seen) toast("Kein Ton? Lautlos-Schalter am iPhone aus und lauter drehen.");
+      if (!seen) toast("Wenn nichts zu hören ist: am iPhone den Lautlos-Schalter ausschalten und lauter drehen.");
     }
     setTimeout(function () {
-      if (Sound.state() !== "running") toast("Der Ton ist gerade blockiert (z. B. durch einen Anruf). Tippen Sie noch einmal auf ▶ oder laden Sie die Seite neu.");
+      if (Sound.state() !== "running") toast("Der Ton ist gerade blockiert, etwa durch einen Anruf. Tippen Sie noch einmal auf den Abspielknopf oder laden Sie die Seite neu.");
     }, 900);
     return true;
   }
@@ -1046,7 +1046,7 @@
   }
 
   function stationsHtml() {
-    var h = ["<h2>Stationen</h2><p class=\"muted\">Das sind die markierten Stellen in den Noten. Tippen Sie auf eine Station – die App springt direkt hin.</p>"];
+    var h = ["<h2>Stationen</h2><p class=\"muted\">Die markierten Stellen in den Noten. Ein Tipp auf eine Station springt direkt dorthin.</p>"];
     stations.forEach(function (st, i) {
       var pg = stationProgress(i), badge = state.evalOn || !pg.total ? "" :
         pg.done >= pg.total ? '<em class="st-badge done">✓</em>' : pg.done ? '<em class="st-badge">' + pg.done + "/" + pg.total + "</em>" : "";
@@ -1082,7 +1082,7 @@
       ["Sek./Sept./Trit.", ["Sekunde", "Septime", "Tritonus"], "var(--diss)"]
     ];
     var h = ["<h2>Auswertung: die ganze Seite</h2>",
-      '<p class="muted">Alle Klänge mit mindestens zwei Stimmen (T. 1–46), gewichtet nach ihrer Dauer. Viele „leere“ Klänge stammen aus den zweistimmigen Imitationen am Anfang (Einsätze im Oktavabstand).</p>',
+      '<p class="muted">Alle Klänge mit mindestens zwei Stimmen (Takt 1 bis 46), gewichtet nach ihrer Dauer. Viele „leere“ Klänge stammen aus den zweistimmigen Imitationen am Anfang (Einsätze im Oktavabstand).</p>',
       tiles(k, t),
       "<h3>Nur Stellen, an denen alle vier Stimmen singen</h3>",
       tiles(stats.byKind4, stats.total4),
@@ -1093,14 +1093,14 @@
       h.push('<div class="bar-row"><span>' + g[0] + '</span><div class="track"><div class="fill" style="width:' + p + "%;background:" + g[2] + '"></div></div><span class="pct">' + p + "%</span></div>");
     });
     h.push("</div>");
-    h.push('<div class="card"><b>Zur Einordnung</b><p>Terzen und Sexten sind jetzt <i>unvollkommene Konsonanzen</i> und prägen den Klang. Oktave und Quinte bleiben <i>vollkommen</i> – sie stehen vor allem an Abschnittsenden (z. B. T. 39: leerer Klang e–h–e). Auf dieser ganzen Seite gibt es <b>keine einzige Quint- oder Oktavparallele</b>. Die Quarte über dem Bass gilt als Dissonanz (Vorhalt, z. B. T. 24 und T. 29).</p></div>');
+    h.push('<div class="card"><b>Zur Einordnung</b><p>Terzen und Sexten sind jetzt <i>unvollkommene Konsonanzen</i> und prägen den Klang. Oktave und Quinte bleiben <i>vollkommen</i> und stehen vor allem an Abschnittsenden (etwa Takt 39: leerer Klang aus e, h und e). Auf dieser ganzen Seite gibt es <b>keine einzige Quint- oder Oktavparallele</b>. Die Quarte über dem Bass gilt als Dissonanz (Vorhalt, z. B. T. 24 und T. 29).</p></div>');
     h.push('<p class="muted">Das farbige Band unter den Noten zeigt jeden Klang: <b style="color:#b07800">gold</b> = mit Terz/Sexte, <b style="color:#5b6472">grau</b> = leer, <b style="color:#b4231d">rot</b> = Dissonanz.</p>');
     return h.join("");
   }
 
   /* --- Vergleich Mittelalter / Renaissance --- */
   var PASSAGES = [
-    { id: "virgo", from: 24 * 4, to: 30 * 4 + 2, label: "„Virgo serena“ (T. 25–31)" } // nur bis T. 31, Zählzeit 1
+    { id: "virgo", from: 24 * 4, to: 30 * 4 + 2, label: "„Virgo serena“ (Takt 25 bis 31)" } // nur bis T. 31, Zählzeit 1
   ];
   function organumNotes(p) {
     // Sopranmelodie + parallele Quinte darunter + Oktavverdopplungen = Quint-Organum
@@ -1179,16 +1179,16 @@
   }
   function compareHtml() {
     return ['<h2>Mittelalter und Renaissance im Vergleich</h2>',
-      '<p class="muted">Dieselbe Melodie des Superius – einmal so, wie Josquin sie vertont hat, einmal im Stil des frühen Mittelalters' + (state.evalOn ? " (parallele Quinten und Oktaven)" : " (Organum)") + '. Beschreiben Sie Unterschiede im Klang.</p>',
+      '<p class="muted">Dieselbe Melodie des Superius: einmal so, wie Josquin sie vertont hat, einmal im Stil des frühen Mittelalters' + (state.evalOn ? " (parallele Quinten und Oktaven)" : " (Organum)") + '. Beschreiben Sie Unterschiede im Klang.</p>',
       PASSAGES.length > 1
         ? '<div class="seg" id="cmp-pass" style="margin:6px 0">' + PASSAGES.map(function (p, i) { return '<button data-p="' + i + '" class="' + (i === 0 ? "on" : "") + '">' + p.label + "</button>"; }).join("") + "</div>"
         : '<div id="cmp-pass" class="cmp-one">' + PASSAGES[0].label + "</div>",
       '<div class="btn-row"><button class="big-btn" data-cmp="orig">Josquin<small>Renaissance, um 1480</small></button><button class="big-btn" data-cmp="org">Mittelalter-Stil<small>' + (state.evalOn ? "Quinten &amp; Oktaven parallel" : "Organum, um 900") + '</small></button></div>',
       '<div class="card"><div class="cmp-band" id="cmp-band"></div><div class="mini-kbd" id="cmp-kbd">' + keyboardSvg([]) + '</div><div class="cmp-live" id="cmp-live">Tippen Sie oben auf eine Version.</div></div>',
       state.evalOn ? ["<h3>Warum galt die Terz im Mittelalter als unrein?</h3>",
-      '<p class="muted">Im Mittelalter stimmte man nach Pythagoras – reine Quinten, aber dadurch zu große, raue Terzen. In der Renaissance setzten sich reine (kleinere) Terzen durch. Hören Sie sich die große Terz c′–e′ an:</p>',
+      '<p class="muted">Im Mittelalter stimmte man nach Pythagoras: reine Quinten, aber dadurch zu große, raue Terzen. In der Renaissance setzten sich reine (kleinere) Terzen durch. Hören Sie sich die große Terz c′ bis e′ an:</p>',
       '<div class="btn-row"><button class="big-btn" data-t="pyth">pythagoreisch<small>Mittelalter · 81:64</small></button><button class="big-btn" data-t="just">rein<small>Renaissance · 5:4</small></button><button class="big-btn" data-t="equal">heute<small>Klavierstimmung</small></button></div>',
-      '<p class="muted" style="margin-top:8px">Achten Sie auf das „Flirren“ (Schwebung) – je ruhiger der Klang, desto reiner.</p>'].join("") : ""
+      '<p class="muted" style="margin-top:8px">Achten Sie auf das „Flirren“ (Schwebung): Je ruhiger der Klang, desto reiner.</p>'].join("") : ""
     ].join("");
   }
   function initCompare(body) {
@@ -1258,7 +1258,7 @@
         body.querySelectorAll("[data-t]").forEach(function (x) { x.classList.toggle("on", x === b); });
         var c4 = Theory.parsePitch("C4"), e4 = Theory.parsePitch("E4");
         kbdEl.innerHTML = keyboardSvg([{ voice: 3, pitch: c4 }, { voice: 0, pitch: e4 }]);
-        liveEl.textContent = "Große Terz c′–e′ (" + b.querySelector("small").textContent + ")";
+        liveEl.textContent = "Große Terz c′ bis e′ (" + b.querySelector("small").textContent + ")";
       });
     });
     return function () { Sound.stop(); Sound.stopAll(); for (var v = 0; v < 4; v++) Sound.setMuted(v, state.muted[v]); };
@@ -1278,12 +1278,12 @@
       TEACHER ? '<div class="row"><div><b>Auswertung zeigen</b><small>Intervallnamen, Farben nach Konsonanz, Klangband, Dreiklang. Aus = Schüleransicht</small></div>' + sw("sw-eval", state.evalOn) + "</div>" : "",
       "</div>",
       "<h3>So funktioniert’s</h3>",
-      "<p>▶ spielt ab der markierten Stelle. Mit ◀ ▶ gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm. Ein Tipp auf den Bassschlüssel schreibt den Bassus im Violinschlüssel.</p>",
+      "<p>Der Abspielknopf spielt ab der markierten Stelle. Mit den Pfeilen ‹ › gehen Sie Klang für Klang weiter. Tippen Sie in den Noten auf eine Stelle, um den Klang zu untersuchen. Mit S A T B (Superius, Altus, Tenor, Bassus) schalten Sie Stimmen stumm. Ein Tipp auf den Bassschlüssel schreibt den Bassus im Violinschlüssel.</p>",
       "<p>„Stimmen zusammenrücken“ schreibt alle vier Stimmen in ein System und rückt sie so zusammen, dass alle höchstens eine Oktave über dem tiefsten Ton liegen. So können Sie die Abstände leichter abzählen. Bei den Stationen ist das automatisch eingeschaltet.</p>",
       "<p>Die <b>markierten Stellen</b> in den Noten sind die Stationen. Dort finden Sie die Aufgabe, können den Abschnitt in Schleife anhören und sich bei Bedarf einen Tipp holen.</p>",
-      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Bestimmen Sie die Abstände der Stimmen: Tippen Sie auf eine Zeile, dann werden die beiden Töne und die Tonstufen dazwischen auf der Klaviatur markiert. Zählen Sie selbst ab und wählen Sie dann den Namen des Intervalls – die App sagt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
-      '<h3>Kein Ton?</h3><p class="muted">iPhone: Lautlos-Schalter ausschalten und Lautstärke hochdrehen. Am besten mit Kopfhörern arbeiten – der Bass ist auf Handylautsprechern leise.</p>',
-      '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, T. 1–46. Funktioniert nach dem ersten Laden auch offline.</p>'
+      "<p>Unten sehen Sie die klingenden Töne auf der Klaviatur. Bestimmen Sie die Abstände der Stimmen: Tippen Sie auf eine Zeile, dann werden die beiden Töne und die Tonstufen dazwischen auf der Klaviatur markiert. Zählen Sie selbst ab und wählen Sie dann den Namen des Intervalls. Die App zeigt Ihnen, ob er stimmt. Erst eine richtige Antwort wird angezeigt.</p>",
+      '<h3>Wenn kein Ton kommt</h3><p class="muted">iPhone: Lautlos-Schalter ausschalten und Lautstärke hochdrehen. Am besten mit Kopfhörern arbeiten, denn der Bass ist auf Handylautsprechern leise.</p>',
+      '<p class="muted" style="margin-top:16px">Notentext: Josquin Desprez, <i>Ave Maria … virgo serena</i>, Takt 1 bis 46. Funktioniert nach dem ersten Laden auch offline.</p>'
     ].join("");
   }
   function initSettings(body) {

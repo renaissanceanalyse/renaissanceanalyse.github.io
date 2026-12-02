@@ -99,17 +99,17 @@ window.SCORE = {
      Lehrkraft kann eigene Stationen per Link setzen: ?stationen=8.1,29.1,40.2  */
   stations: [
     {
-      takte: [32, 33], start: [32, 1], titel: "Takt 32–33",
+      takte: [32, 33], start: [32, 1], titel: "Takt 32 bis 33",
       aufgabe: "Hier singen nur zwei Stimmen. Bestimmen Sie bei jedem Klang den Abstand zwischen ihnen und beschreiben Sie Auffälligkeiten.",
       tipp: "Zählen Sie auf der Klaviatur die markierten Tasten vom Altus (unten) bis zum Superius (oben) ab. Der untere Ton ist 1."
     },
     {
-      takte: [36, 37], start: [36, 2], ab: [36, 2], titel: "Takt 36–37",
+      takte: [36, 37], start: [36, 2], ab: [36, 2], titel: "Takt 36 bis 37",
       aufgabe: "Ab Zählzeit 2 in Takt 36 singen drei Stimmen. Bestimmen Sie bei jedem Klang den Abstand vom Bassus zum Altus und benennen Sie den Abstand, der immer wiederkehrt. Vergleichen Sie anschließend Bassus und Tenor mit Station 1.",
       tipp: "Schalten Sie unten den Tenor aus (Knopf T). Dann hören Sie beim Anhören nur Bassus und Altus. Die App fragt zuerst den Abstand vom Bassus zum Altus ab, danach den vom Bassus zum Tenor."
     },
     {
-      takte: [39, 40], start: [40, 2], titel: "Takt 39–40",
+      takte: [39, 40], start: [40, 2], titel: "Takt 39 bis 40",
       aufgabe: "Hören Sie sich Takt 39 und 40 an. Bestimmen Sie die Töne und Abstände im Klang von Takt 40 (ab Zählzeit 2). Vergleichen Sie ihn mit dem Schlussklang von Takt 39 und beschreiben Sie Unterschiede.",
       tipp: "Zählen Sie in beiden Klängen alle Abstände vom tiefsten Ton aus. Achten Sie auf den Abstand, der in Takt 40 dazukommt und in Takt 39 fehlt.",
       vergleich: true

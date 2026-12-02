@@ -395,3 +395,4 @@ html { overscroll-behavior: none; }
 
 /* Ziffern mit fester Breite: Takt/Zählzeit, Fortschritt und Tempo zucken nicht */
 body { font-variant-numeric: tabular-nums; }
+.st-sum .chip + .chip { margin-left: 3px; }
