@@ -109,8 +109,8 @@ window.SCORE = {
       tipp: "Schalten Sie unten den Tenor aus (Knopf T). Dann hören Sie beim Anhören nur Bassus und Altus. Die App fragt zuerst den Abstand vom Bassus zum Altus ab, danach den vom Bassus zum Tenor."
     },
     {
-      takte: [39, 40], start: [40, 2], titel: "Takt 39 bis 40",
-      aufgabe: "Hören Sie sich Takt 39 und 40 an. Bestimmen Sie die Töne und Abstände im Klang von Takt 40 (ab Zählzeit 2). Vergleichen Sie ihn mit dem Schlussklang von Takt 39 und beschreiben Sie Unterschiede.",
+      takte: [39, 40], start: [39, 1], titel: "Takt 39 bis 40",
+      aufgabe: "Hören Sie sich Takt 39 und 40 an. Bestimmen Sie die Abstände im Schlussklang von Takt 39 und im Klang von Takt 40 (ab Zählzeit 2). Beschreiben Sie Unterschiede.",
       tipp: "Zählen Sie in beiden Klängen alle Abstände vom tiefsten Ton aus. Achten Sie auf den Abstand, der in Takt 40 dazukommt und in Takt 39 fehlt.",
       vergleich: true
     }
