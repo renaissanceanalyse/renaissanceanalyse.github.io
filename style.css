@@ -378,3 +378,16 @@ body.playing #score-inner svg { touch-action: none; }
 html { overscroll-behavior: none; }
 .panel, #sheet, .lupe, .cmp-band { overscroll-behavior: none; }
 #score-scroll { overscroll-behavior: none; }
+
+/* Block A: Klaviatur in der Stationskarte, Sperre nach Fehlversuch, Stationen-Leiste */
+.st-ask .kbd-in { margin: 0 -2px 8px; }
+.st-ask .kbd-in svg { width: 100%; height: auto; display: block; }
+.ans.wait button { opacity: .45; }
+.ans button:disabled { cursor: default; }
+.st-bar { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; font-size: 14px; color: var(--muted); }
+.st-bar span { margin-right: 2px; }
+.st-bar button { min-width: 48px; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--wine); background: #fff;
+  color: var(--wine); font-weight: 700; font-size: 15px; cursor: pointer; font-family: inherit; }
+.st-bar button.done { background: #f2faf4; border-color: #8fc9a3; color: #1f7a45; }
+.st-bar button:active { transform: scale(.95); }
+@media (max-width: 360px) { .st-card .ans { gap: 4px; padding: 6px; } .st-card .ans button { font-size: 12px; padding: 0 1px; } }

@@ -26,6 +26,7 @@
     tips: {},       // aufgeklappte Tipps je Station
     stPlay: null,   // Station, deren Abschnitt gerade läuft
     att: {},        // Fehlversuche je Abstand (Selbstkontrolle)
+    lockUntil: 0,   // nach falscher Antwort kurz gesperrt
     fb: null        // aktuelle Rückmeldung {key, text}
   };
   function persist() {
@@ -401,18 +402,20 @@
     return '<div class="st-sum">' + lines.map(function (l) { return "<div>" + l + "</div>"; }).join("") + "</div>";
   }
   function rowTones(r) {
-    playChord([r.lo], 0.6); later(function () { playChord([r.hi], 0.6); }, 450); later(function () { playChord([r.lo, r.hi], 1.2); }, 950);
+    playChord([r.lo], 0.6, true); later(function () { playChord([r.hi], 0.6, true); }, 450); later(function () { playChord([r.lo, r.hi], 1.2, true); }, 950);
   }
   /* Antwortknöpfe ganz sichtbar machen (die Liste liegt oft unten am Bildschirmrand) */
   function showAns() {
-    var el = document.querySelector("#panel .ans");
+    var el = document.querySelector("#panel .st-ask") || document.querySelector("#panel .ans");
     if (el) setTimeout(function () { try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { el.scrollIntoView(false); } }, 30);
   }
   /* Acht Antwortknöpfe für eine Abstandszeile (mit Rückmeldung) */
   function ansBlock(s, r, i) {
     var key = ansKey(s, r.lo.voice, r.hi.voice), at = state.att[key], fb = state.fb && state.fb.key === key ? state.fb : null;
-    return '<div class="ans" role="group" aria-label="Intervall wählen">' + ANS.map(function (a2, k) {
-      return '<button data-act="ans" data-row="' + i + '" data-a="' + k + '"' + (at && at.tried[k] ? ' class="no"' : "") + ">" + a2 + "</button>";
+    var wait = Date.now() < state.lockUntil;
+    return '<div class="ans' + (wait ? " wait" : "") + '" role="group" aria-label="Intervall wählen">' + ANS.map(function (a2, k) {
+      var tried = at && at.tried[k];
+      return '<button data-act="ans" data-row="' + i + '" data-a="' + k + '"' + (tried ? ' class="no" aria-label="' + a2 + ', falsch"' : "") + (tried || wait ? " disabled" : "") + ">" + a2 + "</button>";
     }).join("") +
       (r.iv.steps > 7 && !state.close ? '<p class="ans-note">Mehr als eine Oktave: „Stimmen zusammenrücken“ macht das Zählen leichter.</p>' : "") +
       (fb ? '<p class="ans-fb">' + fb.text + "</p>" : "") + "</div>";
@@ -423,6 +426,14 @@
     return null;
   }
   function answer(i, k) {
+    if (Date.now() < state.lockUntil) return;
+    if (Sound.isPlaying()) {
+      // Beim Anhören des Abschnitts bleibt die Frage stehen: Antwort gilt, Wiedergabe stoppt.
+      // Beim normalen Abspielen wechselt die Anzeige laufend: erst anhalten, dann bewusst antworten.
+      var section = state.stPlay != null;
+      stopPlayback();
+      if (!section) { renderPanel(); return; }
+    }
     var s = slices[state.sel], r = viewRows(s)[i];
     if (!r) return;
     var key = ansKey(s, r.lo.voice, r.hi.voice), want = ansOf(r.iv);
@@ -439,12 +450,17 @@
       } else if (state.countKey != null) { rowTones(viewRows(s)[state.countKey]); showAns(); }
     } else {
       at.tried[k] = true; at.n++;
-      var txt = k === want - 1 ? "Fast! Haben Sie den unteren Ton als 1 mitgezählt?"
-        : "Noch nicht. Zählen Sie noch einmal: unterer Ton = 1, dann jede markierte Taste bis zum oberen Ton.";
+      // neutral: verrät nicht, ob die Lösung höher oder tiefer liegt
+      var txt = "Noch nicht. Hören Sie noch einmal hin und zählen Sie neu ab: Der untere Ton ist 1, dann jede markierte Taste bis zum oberen Ton.";
       if (at.n >= 2) txt += '<span class="ans-map">' + ANS.map(function (x, j) { return "<span>" + (j + 1) + " " + x + "</span>"; }).join(" · ") + "</span>";
       state.fb = { key: key, text: txt };
+      // kurz sperren und die beiden Töne noch einmal vorspielen (kein Durchklicken)
+      state.lockUntil = Date.now() + 1700;
+      var selNow = state.sel;
       renderPanel();
-      showAns(); // Rückmeldung steht unter den Knöpfen – sichtbar machen
+      showAns();
+      rowTones(r);
+      setTimeout(function () { if (state.sel === selNow && Date.now() >= state.lockUntil) renderPanel(); }, 1750);
     }
   }
   function nextOpen() {
@@ -684,6 +700,12 @@
       html.push('<button class="pill" data-act="noterz">ohne Terz/Sexte</button>');
     html.push("</div></div>");
     var si = stationAt(s.start), askHere = false;
+    if (si < 0 && !state.evalOn) {
+      html.push('<div class="st-bar"><span>Stationen</span>' + stations.map(function (st, i) {
+        var pg = stationProgress(i), done = pg.total && pg.done >= pg.total;
+        return '<button class="' + (done ? "done" : "") + '" data-act="stgo" data-go="' + i + '" aria-label="Station ' + (i + 1) + ", " + st.title + (done ? ", erledigt" : "") + '">' + (i + 1) + (done ? " ✓" : "") + "</button>";
+      }).join("") + "</div>");
+    }
     if (si >= 0) {
       var st = stations[si], running = state.stPlay === si; // wird beim Stoppen (endUi) zurückgesetzt
       html.push('<div class="st-card"><div class="st-top"><span class="st-num">' + (si + 1) + "</span><b>Station " + (si + 1) + " · " + st.title + "</b></div>" +
@@ -709,8 +731,10 @@
             } else {
               state.countKey = ai; askHere = true; // Klaviatur markiert die Tasten dieses Abstands
               var rq = vr[ai];
-              html.push('<div class="st-ask"><div class="st-ask-h"><span>Abstand bestimmen:</span><span class="who">' + chipOf(rq.lo.voice) + "–" + chipOf(rq.hi.voice) + '</span><span class="nn">' +
-                nn(rq.lo.pitch) + " → " + nn(rq.hi.pitch) + "</span></div>" + ansBlock(s, rq, ai) + "</div>");
+              html.push('<div class="st-ask"><div class="st-ask-h"><span>Abstand bestimmen:</span><span class="who">' + chipOf(rq.lo.voice) + "–" + chipOf(rq.hi.voice) + "</span>" +
+                '<span>von <span class="nn">' + nn(rq.lo.pitch) + '</span> aufwärts bis <span class="nn">' + nn(rq.hi.pitch) + "</span></span></div>" +
+                '<div class="kbd-in">' + keyboardSvg(viewNotes(s), { count: { lo: rq.lo.pitch, hi: rq.hi.pitch }, plain: state.close, numbers: state.evalOn }) + "</div>" +
+                ansBlock(s, rq, ai) + "</div>");
             }
           } else {
             html.push('<div class="next-open"><span>Dieser Klang gehört nicht zur Aufgabe.</span><button class="pill primary" data-act="nextopen">Zum Klang der Aufgabe ›</button></div>');
@@ -731,7 +755,7 @@
         ? moved.map(function (n) { return '<span class="chip" style="background:var(--' + VKEYS[n.voice] + ')">' + VKEYS[n.voice] + "</span>"; }).join("") + (moved.length === 1 ? " liegt eigentlich höher und ist" : " liegen eigentlich höher und sind") + " um Oktaven an den tiefsten Ton herangerückt. Der Abstand zum tiefsten Ton bleibt derselbe – nur ohne die Oktave dazwischen."
         : "Hier liegen schon alle Stimmen innerhalb einer Oktave.") + "</p>");
     }
-    html.push('<div class="kbd-wrap">' + keyboardSvg(viewNotes(s), { count: count, plain: state.close, numbers: state.evalOn }) + "</div>");
+    if (!askHere) html.push('<div class="kbd-wrap">' + keyboardSvg(viewNotes(s), { count: count, plain: state.close, numbers: state.evalOn }) + "</div>");
 
     if (s.notes.length < 2) {
       html.push('<p class="hint">' + (s.notes.length === 0 ? "Hier ist überall Pause." : "Hier singt nur eine Stimme. Gehen Sie mit ◀ ▶ weiter oder tippen Sie in den Noten auf eine Stelle, an der mehrere Stimmen gleichzeitig klingen.") + "</p>");
@@ -788,6 +812,7 @@
     else if (b.dataset.act === "stcmp") { if (Sound.isPlaying()) stopPlayback(); openSheet("compare"); }
     else if (b.dataset.act === "ans") answer(+b.dataset.row, +b.dataset.a);
     else if (b.dataset.act === "nextopen") nextOpen();
+    else if (b.dataset.act === "stgo") goStation(+b.dataset.go);
     else if (b.dataset.act === "chord") playChord(s.notes, 1.8);
     else if (b.dataset.act === "build") buildChord(s.notes);
     else if (b.dataset.act === "noterz") {
@@ -821,7 +846,11 @@
     var ok = Sound.init();
     if (!ok) { toast("Dieser Browser kann leider keinen Ton erzeugen."); return false; }
     var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (ios && !iosHinted) { iosHinted = true; toast("Kein Ton? Lautlos-Schalter am iPhone aus und lauter drehen."); }
+    if (ios && !iosHinted) {
+      iosHinted = true;
+      var seen = false; try { seen = localStorage.getItem("am-ios-hint") === "1"; localStorage.setItem("am-ios-hint", "1"); } catch (e) {}
+      if (!seen) toast("Kein Ton? Lautlos-Schalter am iPhone aus und lauter drehen.");
+    }
     setTimeout(function () {
       if (Sound.state() !== "running") toast("Der Ton ist gerade blockiert (z. B. durch einen Anruf). Tippen Sie noch einmal auf ▶ oder laden Sie die Seite neu.");
     }, 900);
@@ -832,19 +861,24 @@
   function later(fn, ms) { var id = setTimeout(function () { timers = timers.filter(function (x) { return x !== id; }); fn(); }, ms); timers.push(id); }
   function cancelLater() { timers.forEach(clearTimeout); timers = []; }
   function silence() { cancelLater(); if (Sound.isPlaying()) stopPlayback(); Sound.stopAll(); }
-  function playChord(notes, dur) {
+  /* Klang vorspielen. Stumm geschaltete Stimmen fehlen (dafür sind die Knöpfe S A T B da);
+     force = Abstand vorspielen: die beiden Töne erklingen immer, auch wenn eine Stimme stumm ist. */
+  function playChord(notes, dur, force) {
     if (!notes.length || !ensureAudio()) return;
     if (Sound.isPlaying()) stopPlayback();
     Sound.stopAll();
+    var list = force ? notes : notes.filter(function (n) { return !state.muted[n.voice]; });
+    if (!list.length) { toast("Diese Stimmen sind stumm geschaltet. Schalten Sie sie unten mit S A T B wieder ein."); return; }
     var t = Sound.now() + 0.03;
-    notes.forEach(function (n) { if (!state.muted[n.voice]) Sound.note(n.pitch.midi, t, dur, n.voice); });
+    list.forEach(function (n) { Sound.note(n.pitch.midi, t, dur, -1); });
   }
   function buildChord(notes) {
     if (!ensureAudio()) return;
     silence();
-    var sorted = notes.slice().sort(function (a, b) { return a.pitch.midi - b.pitch.midi; });
+    var sorted = notes.filter(function (n) { return !state.muted[n.voice]; }).sort(function (a, b) { return a.pitch.midi - b.pitch.midi; });
+    if (!sorted.length) { toast("Diese Stimmen sind stumm geschaltet. Schalten Sie sie unten mit S A T B wieder ein."); return; }
     var t = Sound.now() + 0.03, total = sorted.length * 0.75 + 1.4;
-    sorted.forEach(function (n, i) { Sound.note(n.pitch.midi, t + i * 0.75, total - i * 0.75, n.voice); });
+    sorted.forEach(function (n, i) { Sound.note(n.pitch.midi, t + i * 0.75, total - i * 0.75, -1); });
   }
 
   /* ---------------- Wiedergabe ---------------- */
@@ -902,11 +936,13 @@
         var x = tx(beat);
         playhead.setAttribute("x1", fmt(x)); playhead.setAttribute("x2", fmt(x));
         if (follow) followTo(followTarget(beat));
+        if (range) return; // Abschnitt einer Station: Frage und Antwortknöpfe bleiben beim gewählten Klang
         var idx = sliceAt(beat);
         if (idx !== lastIdx) { lastIdx = idx; state.sel = idx; state.countKey = null; updateSelection(false); renderPanel(); }
       },
       onEnd: function () { endUi(); }
     });
+    if (range) renderPanel(); // Knopf zeigt „Stopp“
   }
   function endUi() {
     followEnd();
@@ -1014,7 +1050,7 @@
       h.push('<button class="st-item" data-st="' + i + '"><span class="st-num">' + (i + 1) + "</span><div><b>" + st.title + "</b><span>" + st.task + "</span></div>" + badge + "</button>");
     });
     setTimeout(function () {
-      document.querySelectorAll("[data-st]").forEach(function (b) {
+      document.querySelectorAll("#sheet-body .st-item[data-st]").forEach(function (b) {
         b.addEventListener("click", function () {
           closeSheet();
           goStation(+b.dataset.st);

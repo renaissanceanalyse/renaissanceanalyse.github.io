@@ -106,7 +106,7 @@ window.SCORE = {
     {
       takte: [36, 37], start: [36, 2], ab: [36, 2], titel: "Takt 36–37",
       aufgabe: "Ab Zählzeit 2 in Takt 36 singen drei Stimmen. Bestimmen Sie bei jedem Klang den Abstand vom Bassus zum Altus und benennen Sie den Abstand, der immer wiederkehrt. Vergleichen Sie anschließend Bassus und Tenor mit Station 1.",
-      tipp: "Schalten Sie unten den Tenor aus (Knopf T) – dann hören Sie nur Bassus und Altus. In der Liste brauchen Sie die Zeile B–A."
+      tipp: "Schalten Sie unten den Tenor aus (Knopf T). Dann hören Sie beim Anhören nur Bassus und Altus. Die App fragt zuerst den Abstand vom Bassus zum Altus ab, danach den vom Bassus zum Tenor."
     },
     {
       takte: [39, 40], start: [40, 2], titel: "Takt 39–40",
