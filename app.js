@@ -413,9 +413,9 @@
   function rowTones(r) {
     playChord([r.lo], 0.6, true); later(function () { playChord([r.hi], 0.6, true); }, 450); later(function () { playChord([r.lo, r.hi], 1.2, true); }, 950);
   }
-  /* Antwortknöpfe ganz sichtbar machen (die Liste liegt oft unten am Bildschirmrand) */
+  /* Antwortknöpfe oder „Nächster Klang“ ganz sichtbar machen (die Liste liegt oft unten am Bildschirmrand) */
   function showAns() {
-    var el = document.querySelector("#panel .st-ask") || document.querySelector("#panel .ans");
+    var el = document.querySelector("#panel .st-ask") || document.querySelector("#panel .next-open") || document.querySelector("#panel .ans");
     if (el) setTimeout(function () { try { el.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { el.scrollIntoView(false); } }, 30);
   }
   /* Acht Antwortknöpfe für eine Abstandszeile (mit Rückmeldung) */
@@ -459,6 +459,7 @@
         var card = document.querySelector(".st-card");
         if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
       } else if (state.countKey != null) { rowTones(viewRows(s)[state.countKey]); showAns(); }
+      else showAns(); // Klang fertig: „Nächster Klang“ ins Bild holen
     } else {
       at.tried[k] = true; at.n++;
       // neutral: verrät nicht, ob die Lösung höher oder tiefer liegt
